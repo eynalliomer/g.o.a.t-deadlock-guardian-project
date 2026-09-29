@@ -40,6 +40,7 @@ class Step:
     decision: object = None  # Banker's değerlendirmesi (yalnızca acquire'da)
     applied: list = field(default_factory=list)  # uygulanan kurtarma seçenekleri
     free_units: int = 0  # adımdan sonra bütün kaynaklarda boşta kalan toplam birim (risk nabzı için)
+    refused: bool = False  # Banker's koruması isteği reddetti (durum değişmedi)
 
 
 @dataclass
@@ -184,6 +185,7 @@ class Simulation:
         n = len(self.history) + 1
         decision = None
         applied = []
+        refused = False
 
         if kind == "recover":
             # Otomatik kurtarma: en ucuz seçeneği uygula, tespiti tekrarla, deadlock bitene kadar.
@@ -216,16 +218,24 @@ class Simulation:
                 applied = [option]
                 title = f"{n}. Recovery: {option.label()}"
             elif kind == "acquire":
-                # Banker's: isteği gerçekleştirmeden ÖNCE değerlendir (yalnızca uyarır, engellemez).
+                # Banker's: isteği gerçekleştirmeden ÖNCE değerlendir.
                 decision = evaluate_acquire(process, resource, amount, self.process_list, self.resource_list)
-                resource.acquire(process, amount)
-                title = f"{n}. {process.name}, {ablative(resource.name)} {amount} birim istiyor"
+                guarded = action.get("guard") or (from_scenario and self.data.get("banker_guard"))
+                if guarded and decision is not None and decision.status == "UNSAFE":
+                    # Koruma (avoidance): güvensiz istek verilmez, durum değişmez; red geçmişe yazılır.
+                    # Koruma bilgisi eylemin içinde olduğu için yeniden oynatmada aynı sonuç çıkar.
+                    refused = True
+                    title = (f"{n}. Reddedildi: {process.name}, {ablative(resource.name)} {amount} birim istiyor "
+                             f"(Banker's koruması)")
+                else:
+                    resource.acquire(process, amount)
+                    title = f"{n}. {process.name}, {ablative(resource.name)} {amount} birim istiyor"
             else:  # release
                 resource.release(process, amount)
                 title = f"{n}. {process.name}, {ablative(resource.name)} {amount} birim bırakıyor"
 
         step = Step(title, action, from_scenario, assess_risk(self.process_list, self.resource_list),
-                    decision, applied, self._free_units())
+                    decision, applied, self._free_units(), refused)
         self.history.append(step)
         if from_scenario:
             self.cursor += 1
