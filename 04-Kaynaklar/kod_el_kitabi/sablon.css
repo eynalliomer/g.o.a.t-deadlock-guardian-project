@@ -54,6 +54,7 @@ h1 + h2 { margin-top: 2mm; }
   padding: 3mm 4mm; margin: 3mm 0; break-inside: avoid; }
 .kutu-baslik { font-weight: 700; color: var(--kc); font-size: 9pt; letter-spacing: .6px; text-transform: uppercase;
   margin-bottom: 1.5mm; }
+.kutu-alt { font-weight: 700; font-size: 10.5pt; color: #0f2238; margin-bottom: 1.5mm; }
 .kutu p:last-child, .kutu ul:last-child { margin-bottom: 0; }
 .kutu.amac { --kc: var(--lacivert); }
 .kutu.neden { --kc: var(--mavi); }

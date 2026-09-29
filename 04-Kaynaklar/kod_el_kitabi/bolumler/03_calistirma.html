@@ -1,0 +1,66 @@
+<h1 id="calistirma"><span class="bno">Bölüm 2</span>Çalıştırma</h1>
+<p class="bolum-giris">Kodu okumadan önce sistemi kendi bilgisayarında aç: kitabın geri kalanında anlatılan her şeyi ekranda görerek takip edebilirsin.</p>
+
+<h2>2.1 Kurulum (bir kez)</h2>
+<div class="komut"><span class="y"># 1) Depoyu indir ve klasöre gir</span>
+git clone https://github.com/eynalliomer/g.o.a.t-deadlock-guardian-project.git
+cd g.o.a.t-deadlock-guardian-project
+
+<span class="y"># 2) Sanal ortam: projenin kütüphaneleri sistemin Python'una karışmasın</span>
+python3 -m venv .venv
+source .venv/bin/activate        <span class="y"># Windows: .venv\Scripts\activate</span>
+
+<span class="y"># 3) Bağımlılıklar (Flask, pytest, ...)</span>
+pip install -r requirements.txt</div>
+<p><b>Sanal ortam</b> (<code>.venv</code>), projeye özel bir Python kurulumudur. <code>source .venv/bin/activate</code> komutundan sonra terminaldeki <code>python</code> ve <code>pip</code> bu ortamı kullanır. <code>.venv/</code> klasörü <code>.gitignore</code>'da olduğu için GitHub'a gönderilmez; herkes kendi bilgisayarında yeniden kurar. Proje Python 3.14 ile geliştirildi.</p>
+
+<h2>2.2 Canlı arayüz</h2>
+<div class="komut">python -m src.app
+<span class="c"> * Running on http://127.0.0.1:5050</span></div>
+<p>Tarayıcıda <b>http://127.0.0.1:5050</b> adresini aç. <code>python -m src.app</code>, <code>src</code> paketindeki <code>app.py</code>'yi modül olarak çalıştırır; böylece <code>from src.engine import ...</code> gibi içe aktarmalar çalışır.</p>
+<div class="kutu neden"><div class="kutu-baslik">Neden böyle yaptık?</div><div class="kutu-alt">Port 5050</div><p>Flask'ın varsayılan portu 5000'dir, ama macOS'te AirPlay alıcısı 5000'i kullanır ve tarayıcı projeye değil AirPlay'e bağlanır (403 hatası). Bu yüzden 10. haftada port 5050'ye taşındı.</p></div>
+
+<h2>2.3 İlk beş dakika</h2>
+<p>Açılışta <b>Anlatım</b> modu, Hikâye 1'in giriş kartıyla gelir. <b>▶ Oynat</b>'a basınca olaylar 4 saniyede bir kendiliğinden ilerler; kritik anlarda kart durur ve <b>Devam ▶</b> bekler.</p>
+<div class="ikili">
+  <div><img class="ekran" src="gorseller/01_giris.png"><p class="ekran-alt">Giriş kartı: hikâye, perde ve kısa açıklama</p></div>
+  <div><img class="ekran" src="gorseller/02_bekleme.png"><p class="ekran-alt">Sıradan adım: soldaki kutucuk ilgili düğüme bağlı</p></div>
+  <div><img class="ekran" src="gorseller/03_deadlock.png"><p class="ekran-alt">Deadlock: kırmızı bölge, döngü zinciri, kurtarma seçenekleri</p></div>
+  <div><img class="ekran" src="gorseller/04_kurtarma.png"><p class="ekran-alt">Kurtarma: kurban, maliyet, risk nabzında yeşil elmas</p></div>
+</div>
+<p>Ekranın bölümleri: ortada <b>Resource Allocation Graph</b> (daireler process, kutular kaynak; kutudaki noktalar birimler), sağda <b>risk nabzı</b> (her adımın risk seviyesi; kesikli çizgi boştaki birim sayısı) ve <b>kaynak doluluğu / bekleme matrisi</b>, altta <b>hikâye şeridi</b> (her nokta bir adım; tıklayınca o adıma dönülür). <b>Serbest</b> modda process'i bir kaynağın üstüne sürükleyerek istek yapılır; üstteki <b>🛡 Banker's koruması</b> açıkken güvensiz istekler reddedilir.</p>
+<p>Klavye: <b>boşluk</b> Devam / Oynat / Duraklat, <b>→</b> ileri, <b>←</b> geri, <b>Esc</b> menüyü kapatır. Adres kısayolları: <code>#serbest</code>, <code>#serbest,koruma</code>, <code>#anlatim,matris</code>; sona <code>,acik</code> ya da <code>,koyu</code> eklenirse tema.</p>
+
+<h2>2.4 Testler</h2>
+<div class="komut">python -m pytest -q
+<span class="c">223 passed in 0.31s</span>
+
+<span class="y"># kod kapsamı (hangi satırlar testlerde çalıştı?)</span>
+python -m pytest --cov=src</div>
+
+<h2>2.5 Konsol aracı ve eski dashboard</h2>
+<div class="komut">python -m src.run_scenario scenarios/hikaye1_deadlock.json
+<span class="c">--- Olay Kaydı ---
+[ 1] ACQUIRED  P1 x R1(1)
+[ 2] ACQUIRED  P2 x R2(1)
+[ 3] WAITING   P1 x R2(1) boşta yalnızca 0 var
+[ 4] WAITING   P2 x R1(1) boşta yalnızca 0 var
+[ 5] RECOVERY  P1 x R1(1) Geri al: R1, sahibi P1 (maliyet 8)
+...</span></div>
+<p>Konsol aracı bir senaryoyu baştan sona oynatır; olay günlüğünü, process ve kaynak tablolarını ve deadlock analizini yazar. 9. haftanın JavaScript'siz dashboard'u hâlâ <b>http://127.0.0.1:5050/pano</b> adresindedir.</p>
+
+<h2>2.6 Bu kitabı yeniden üretmek</h2>
+<div class="komut">python 04-Kaynaklar/kod_el_kitabi/uret.py --kontrol   <span class="y"># açıklamalar kodla uyumlu mu?</span>
+python 04-Kaynaklar/kod_el_kitabi/ekran.py            <span class="y"># arayüz ekran görüntüleri</span>
+python 04-Kaynaklar/kod_el_kitabi/uret.py             <span class="y"># PDF (Google Chrome gerekir)</span></div>
+
+<h2>2.7 Sorun giderme</h2>
+<table>
+<thead><tr><th>Belirti</th><th>Neden ve çözüm</th></tr></thead>
+<tbody>
+<tr><td><code>ModuleNotFoundError: No module named 'src'</code></td><td>Komutu proje kökünden ve <code>python -m ...</code> biçiminde çalıştır (<code>python src/app.py</code> değil).</td></tr>
+<tr><td><code>No module named 'flask'</code></td><td>Sanal ortam etkin değil: <code>source .venv/bin/activate</code>, gerekirse <code>pip install -r requirements.txt</code>.</td></tr>
+<tr><td>Tarayıcıda 403 ya da AirPlay sayfası</td><td>5000 portuna gidilmiş; adres <b>5050</b> olmalı.</td></tr>
+<tr><td><code>Address already in use</code></td><td>Sunucu zaten açık (başka bir terminalde). O terminalde Ctrl+C ile kapat.</td></tr>
+<tr><td>Arayüz "Sunucuya ulaşılamıyor" diyor</td><td>Sunucu kapanmış; <code>python -m src.app</code> ile yeniden başlat ve sayfayı yenile.</td></tr>
+</tbody></table>

@@ -5,6 +5,7 @@ trace kancası, recovery_options): kod değişirse şekil de kendiliğinden değ
 """
 import html
 import subprocess
+import sys
 from pathlib import Path
 
 from src.api import serialize
@@ -254,7 +255,7 @@ KATMAN = {
     "motor": ["engine.py", "explain.py"],
     "web": ["app.py", "api.py"],
     "eski": ["dashboard_view.py", "html_view.py", "graph_view.py", "run_scenario.py", "simulation.py",
-             "state_table.py", "__init__.py"],
+             "state_table.py", "scenario_loader.py", "__init__.py"],
 }
 
 
@@ -295,3 +296,165 @@ def klasor_agaci() -> str:
         ("cekirdek", "çekirdek algoritmalar"), ("motor", "motor"), ("web", "web sunucusu"),
         ("tarayici", "tarayıcı"), ("eski", "yardımcı / eski")])
     return f'<div class="agac-lejant">{lejant}</div><table class="agac"><tbody>{"".join(satirlar)}</tbody></table>'
+
+
+# ------------------------------------------------------------ isteğin yolculuğu ve testler
+
+# (dosya, satırı bulmak için parça, katman, başlık, açıklama)
+DURAKLAR = [
+    ("src/static/canli/graph.js", "this.opts.onRequest && this.opts.onRequest(n.name, target.name)", "tarayici",
+     "Sürükle-bırak algılanır",
+     "Fare bir kaynağın üstünde bırakılınca <code>onUp</code> hangi process'in hangi kaynağa sürüklendiğini bulur."),
+    ("src/static/canli/ui.js", "function act(body)", "tarayici", "Eylem hazırlanır",
+     "<code>act</code> isteği <code>{action: \"acquire\", process: \"P2\", resource: \"R2\"}</code> gövdesine çevirir; "
+     "Banker's koruması açıksa <code>guard: true</code> ekler."),
+    ("src/static/canli/api.js", "async function call(method, url, body)", "tarayici", "Sunucuya gönderilir",
+     "<code>fetch</code> ile <code>POST /api/action</code>; gövde JSON."),
+    ("src/app.py", "def api_action():", "web", "Flask isteği alır",
+     "Gövde doğrulanır (JSON nesnesi mi, birim tam sayı mı) ve motora iletilir."),
+    ("src/engine.py", "def _apply(self, action: dict, from_scenario: bool) -> Step:", "motor", "Motor eylemi doğrular",
+     "Bilinmeyen eylem, sonlandırılmış ya da bekleyen process, olmayan kaynak: durum değişmeden hata."),
+    ("src/bankers.py", "def evaluate_acquire(process, resource, amount, processes, resources):", "cekirdek",
+     "Banker's önceden bakar", "İstek verilirse güvenli sıra kalır mı? SAFE / UNSAFE / WAIT. Koruma açıksa UNSAFE reddedilir."),
+    ("src/resource.py", "def acquire(self, process, amount: int = 1) -> bool:", "cekirdek", "Kaynak isteği karşılar",
+     "Boşta varsa verilir (atama oku R → P), yoksa process kuyruğa girer (istek oku P → R)."),
+    ("src/risk.py", "def assess_risk(processes, resources) -> RiskAssessment:", "cekirdek", "Risk yeniden hesaplanır",
+     "Tespit (döngü + Work/Finish) ve Banker's sonucu dört seviyeye özetlenir; adım geçmişe yazılır."),
+    ("src/explain.py", "def explain_step(sim):", "motor", "Kutucuk metni üretilir",
+     "Son adıma bakıp tür, neden, ipucu ve bağlanacak düğüm seçilir."),
+    ("src/api.py", "def serialize(sim, scenario) -> dict:", "web", "Durum JSON'a çevrilir",
+     "Düğümler, oklar, döngüler, bekleme matrisi, risk seyri, kurtarma seçenekleri ve açıklama tek sözlükte."),
+    ("src/static/canli/ui.js", "function render()", "tarayici", "Ekran yeniden çizilir",
+     "Graf, risk nabzı, doluluk/matris, şerit, kontroller ve kutucuk yeni duruma göre güncellenir."),
+]
+
+
+def yolculuk() -> str:
+    duraklar = []
+    for kaynak, parca, katman, baslik, aciklama in DURAKLAR:
+        duraklar.append(f'<div class="durak k-{katman}"><div><b>{baslik}</b> '
+                        f'<span class="yer">{kaynak.replace("src/static/canli/", "")}:{satir(kaynak, parca)}</span>'
+                        f'<br>{aciklama}</div></div>')
+    return f'<div class="yolculuk">{"".join(duraklar)}</div>'
+
+
+def _test_sayilari() -> dict:
+    cikti = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "tests"], cwd=KOK,
+                           capture_output=True, text=True).stdout
+    sayilar = {}
+    for s in cikti.splitlines():
+        if "::" in s:
+            dosya = s.split("::")[0].removeprefix("tests/")
+            sayilar[dosya] = sayilar.get(dosya, 0) + 1
+    return sayilar
+
+
+TEST_ACIKLAMA = {
+    "test_week2_simulation.py": "Process/Resource temelleri: iste, bekle, bırak, sahibi olmayan bırakamaz",
+    "test_week3_event_log.py": "Olay günlüğü: kayıt sırası, WAITING olayı, günlüksüz kullanım",
+    "test_week3_multi_instance.py": "Çok birimli kaynak, yetersiz istek, kuyruk hizmeti, fazla bırakma",
+    "test_week3_scenario_loader.py": "JSON senaryo yükleme",
+    "test_week4_rag.py": "RAG kurma ve DFS döngü arama (iki ve üç processli döngü)",
+    "test_week4_detection.py": "Tespit algoritması (Work/Finish), döngü var ama deadlock yok",
+    "test_week4_report.py": "Deadlock raporu ve döngü metni",
+    "test_week5_graph_view.py": "Eski SVG graf çizimi: düğümler, oklar, döngü vurgusu",
+    "test_week5_stepper.py": "Eski adım adım HTML önizlemesi",
+    "test_week6_bankers.py": "Need, güvenlik algoritması, istek algoritması (SAFE / UNSAFE / WAIT, Max aşımı)",
+    "test_week6_integration.py": "Banker's'ın senaryolarla birlikte çalışması, Max bildirmeyen eski senaryolar",
+    "test_week7_risk.py": "Dört risk seviyesi, nedenleri, %20 eşiği",
+    "test_week8_recovery.py": "Maliyet formülü, seçenek sırası, sonlandırma, geri alma, birer birer kurtarma",
+    "test_week9_engine.py": "Motor: adım, elle eylem, kurtarma seçeneği, geri al",
+    "test_week9_app.py": "Eski dashboard (/pano): düğmeler, formlar, hatalı eylem, senaryo güvenliği",
+    "test_week10_system.py": "Sistem testleri: her senaryo baştan sona oynatılır",
+    "test_week10_edge_cases.py": "Uç durumlar: her test gerçek bir hatayı ya da bilinçli bir davranışı sabitler",
+    "test_week10_cli.py": "Komut satırı araçları için duman testleri",
+    "test_week11_suffix.py": "Türkçe ayrılma eki (R3'ten, R6'dan)",
+    "test_canli_engine.py": "Canlı arayüz için motor: düğüm ekleme, goto, kurtarmanın senaryo olayının yerine geçmesi",
+    "test_canli_api.py": "JSON görünümü: gruplar, oklar, döngü işaretleri, matris, zaman çizelgesi, açıklama, hikâye",
+    "test_canli_app.py": "Flask uç noktaları, 400 hataları ve açıklama kutusu, statik dosyalar",
+    "test_guard.py": "Banker's koruması: red, durumun değişmemesi, yeniden oynatmada aynı sonuç",
+    "test_explain.py": "Her kutucuk türünün metni, hedef düğümü ve durma bayrağı",
+    "test_stories.py": "Üç hikâye: Perde 1'de deadlock + kurtarma, Perde 2'de deadlock yok",
+    "test_kod_el_kitabi.py": "Bu kitabın açıklamaları kodla uyumlu mu; trace kancaları; şekiller",
+}
+
+
+def testler_tablosu() -> str:
+    sayilar = _test_sayilari()
+    sira = list(TEST_ACIKLAMA)  # haftalara göre, sonra canlı arayüz ve kitap
+    satirlar = [[f"<code>{e(d)}</code>", str(n), TEST_ACIKLAMA.get(d, "")]
+                for d, n in sorted(sayilar.items(), key=lambda x: sira.index(x[0]) if x[0] in sira else 99)]
+    satirlar.append(["<b>Toplam</b>", f"<b>{sum(sayilar.values())}</b>", f"{len(sayilar)} dosya"])
+    return _tablo(["Dosya", "Test", "Neyi doğruluyor?"], satirlar)
+
+
+def ornek_deadlock() -> str:
+    """Giriş bölümü için: Hikâye 1'in deadlock anı ve bir adım öncesi."""
+    sim = Simulation.from_file(str(KOK / "scenarios" / "hikaye1_deadlock.json"))
+    for _ in range(3):
+        sim.step()
+    once = serialize(sim, "hikaye1_deadlock.json")
+    sim.step()
+    sonra = serialize(sim, "hikaye1_deadlock.json")
+    return (f'<div class="yanyana">{rag_svg(once, w=230, h=140, baslik="3. adım: P1 bekliyor (henüz sorun yok)")}'
+            f'<div class="ok-buyuk">→</div>{rag_svg(sonra, w=230, h=140, baslik="4. adım: P2 de bekliyor, döngü kapandı")}'
+            f'</div>')
+
+
+# ------------------------------------------------------------ kitap ↔ kod
+
+def _kod_satiri(kaynak: str, parca: str) -> str:
+    no = satir(kaynak, parca)
+    metin = (KOK / kaynak).read_text(encoding="utf-8").splitlines()[no - 1].strip()
+    return f'{e(metin)}  <span class="sutun"># {kaynak.removeprefix("src/")}:{no}</span>'
+
+
+def _eslesme(baslik_kitap, baslik_kod, satirlar) -> str:
+    hucreler = [f'<div class="bas">{baslik_kitap}</div><div class="bas">{baslik_kod}</div>']
+    for i, (kitap, kodlar) in enumerate(satirlar, start=1):
+        kod = "\n".join(_kod_satiri(k, p) for k, p in kodlar)
+        hucreler.append(f'<div class="kitap"><span class="n">{i}</span>{kitap}</div><div class="bizim">{kod}</div>')
+    return f'<div class="eslesme">{"".join(hucreler)}</div>'
+
+
+def kitap_kod_tespit() -> str:
+    d = "src/detection.py"
+    return _eslesme("Silberschatz 8.7.2 · tespit algoritması", "Bizim kod", [
+        ("Work = Available. Allocation<sub>i</sub> ≠ 0 ise Finish[i] = false, değilse true.",
+         [(d, "work = {r.name: r.available_instances for r in resources}"),
+          (d, "finished = {name: not held for name, held in allocation.items()}")]),
+        ("Finish[i] == false ve Request<sub>i</sub> ≤ Work olan bir i bul. Yoksa 4. adıma git.",
+         [(d, "if finished[name]:"), (d, "if all(amount <= work.get(r, 0) for r, amount in demand")]),
+        ("Work = Work + Allocation<sub>i</sub>; Finish[i] = true; 2. adıma dön.",
+         [(d, "work[r] = work.get(r, 0) + amount"), (d, "finished[name] = True"), (d, "progress = True")]),
+        ("Bir i için Finish[i] == false ise sistem deadlock'tadır ve P<sub>i</sub> deadlock'taki process'tir.",
+         [(d, "stuck = [name for name, done in finished.items() if not done]"), (d, "return sorted(stuck)")]),
+    ])
+
+
+def kitap_kod_bankers() -> str:
+    b, d = "src/bankers.py", "src/detection.py"
+    guvenlik = _eslesme("Silberschatz 8.6.3.1 · güvenlik algoritması", "Bizim kod", [
+        ("Need = Max − Allocation.", [(b, "p: {r: max_amount - allocation.get(p, {}).get(r, 0)")]),
+        ("Work = Available; her i için Finish[i] = false.",
+         [(b, "finished = {p: False for p in maximum}"), (b, "order, stuck = run_to_completion(available, need")]),
+        ("Finish[i] == false ve Need<sub>i</sub> ≤ Work olan bir i bul; yoksa 4. adıma git.",
+         [(d, "if all(amount <= work.get(r, 0) for r, amount in demand")]),
+        ("Work = Work + Allocation<sub>i</sub>; Finish[i] = true; 2. adıma dön.",
+         [(d, "work[r] = work.get(r, 0) + amount"), (d, "order.append(name)")]),
+        ("Her i için Finish[i] == true ise sistem güvenli durumdadır.",
+         [(b, "if stuck:"), (b, "return True, order")]),
+    ])
+    istek = _eslesme("Silberschatz 8.6.3.2 · kaynak isteği algoritması", "Bizim kod", [
+        ("Request<sub>i</sub> ≤ Need<sub>i</sub> ise 2. adıma geç; değilse hata (Max aşıldı).",
+         [(b, "if amount > need.get(r, 0):"), (b, "raise ValueError(")]),
+        ("Request<sub>i</sub> ≤ Available ise 3. adıma geç; değilse P<sub>i</sub> beklemelidir.",
+         [(b, "if any(amount > available.get(r, 0) for r, amount in request.items()):"),
+          (b, 'return RequestDecision("WAIT", [])')]),
+        ("İsteği vermiş gibi yap: Available −= Request; Allocation<sub>i</sub> += Request; "
+         "Need<sub>i</sub> −= Request. Güvenliyse ver, değilse P<sub>i</sub> beklesin ve eski durum geri gelsin.",
+         [(b, "new_available = {r: n - request.get(r, 0) for r, n in available.items()}"),
+          (b, "held[r] = held.get(r, 0) + amount"), (b, "safe, sequence = is_safe(new_available, maximum, new_allocation)"),
+          (b, 'return RequestDecision("SAFE" if safe else "UNSAFE", sequence)')]),
+    ])
+    return guvenlik + istek

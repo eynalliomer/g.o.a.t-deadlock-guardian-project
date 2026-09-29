@@ -1,0 +1,66 @@
+<h1 id="giris"><span class="bno">Bölüm 1</span>Proje nedir, neyi açıklar?</h1>
+<p class="bolum-giris"><b>Deadlock Guardian</b>, işletim sistemlerinin en bilinen sorunlarından birini (deadlock) kontrollü bir simülasyonda oluşturan, tespit eden, önceden sezen ve çözen bir yazılımdır. Silberschatz'ın <i>Operating System Concepts</i> kitabının 8. bölümündeki algoritmaları çalışan koda döker ve canlı bir web arayüzüyle görünür kılar.</p>
+
+<h2>1.1 Deadlock nedir?</h2>
+<p>Bir grup process'in her biri, grubun başka bir üyesinin tuttuğu bir kaynağı bekliyorsa ve hiçbiri elindekini bırakmıyorsa, hiçbiri bir daha ilerleyemez. Buna <b>deadlock</b> (kilitlenme) denir. Kimse hata yapmamıştır; her process kendi açısından makul bir şey istemiştir. Sorun, isteklerin <b>sırasından</b> doğar.</p>
+<p>Projenin 1. hikâyesi bunun en küçük örneğidir: iki process (P1, P2), tek birimlik iki kaynak (R1, R2). P1 önce R1'i, P2 önce R2'yi alır; sonra P1 R2'yi, P2 R1'i ister. Aşağıdaki şekiller motorun o anki gerçek durumundan çizilmiştir: düz ok <b>atama</b> (kaynak → onu tutan process), kesikli ok <b>istek</b> (process → beklediği kaynak).</p>
+<!--SEKIL ornek_deadlock-->
+<p>Sağdaki şekilde oklar bir <b>döngü</b> oluşturur: P1 → R2 → P2 → R1 → P1. Her kaynağın tek birimi olduğu için döngüyü kıracak boş birim yoktur: deadlock.</p>
+
+<h2>1.2 Deadlock'un dört koşulu</h2>
+<p>Coffman koşulları: deadlock ancak dördü <b>aynı anda</b> sağlanırsa oluşur. Birini bile kırmak deadlock'u imkânsız kılar.</p>
+<table>
+<thead><tr><th>Koşul</th><th>Anlamı</th><th>Projede nerede görünür?</th></tr></thead>
+<tbody>
+<tr><td><b>Karşılıklı dışlama</b></td><td>Bir kaynak birimini aynı anda yalnızca bir process tutabilir.</td><td><code>Resource.allocation</code>: her birim tek bir process'e sayılır.</td></tr>
+<tr><td><b>Tut ve bekle</b></td><td>Process elindekini bırakmadan yeni kaynak bekleyebilir.</td><td><code>Resource.acquire</code>: boşta yoksa process kuyruğa girer, tuttukları elinde kalır.</td></tr>
+<tr><td><b>Zorla alınamazlık</b></td><td>Kaynak, sahibinden zorla alınamaz; ancak kendisi bırakır.</td><td>Normal akışta yalnızca <code>release</code> bırakır. Kurtarmadaki <b>geri alma</b> (preempt) bu koşulu bilerek kırar.</td></tr>
+<tr><td><b>Döngüsel bekleme</b></td><td>P1, P2'nin; P2, … ; Pn, P1'in tuttuğunu bekler.</td><td>RAG'deki döngü: <code>find_cycle</code>. Hikâye 1'in önleme perdesi bu koşulu kaynak sıralamasıyla kırar.</td></tr>
+</tbody></table>
+
+<h2>1.3 Üç strateji ve projedeki karşılıkları</h2>
+<table>
+<thead><tr><th>Strateji</th><th>Fikir</th><th>Projede</th><th>Hikâye</th></tr></thead>
+<tbody>
+<tr><td><b>Önleme</b><br>(prevention)</td><td>Dört koşuldan birini tasarımla imkânsız kıl.</td><td>Kaynak sıralaması: herkes kaynakları aynı sırayla ister, döngüsel bekleme oluşamaz. Senaryo olarak gösterilir.</td><td>1 · Perde 2</td></tr>
+<tr><td><b>Kaçınma</b><br>(avoidance)</td><td>Her isteği vermeden önce "güvenli mi?" diye bak.</td><td><code>bankers.py</code> + motordaki koruma (<code>guard</code>). Varsayılan: uyar (risk HIGH). Koruma açık: reddet.</td><td>2 · Perde 1 ve 2</td></tr>
+<tr><td><b>Tespit + kurtarma</b><br>(detection &amp; recovery)</td><td>Deadlock olmasına izin ver, bul ve çöz.</td><td><code>detection.py</code> (döngü + Work/Finish), <code>recovery.py</code> (sonlandır / geri al, maliyetle kurban seçimi).</td><td>1, 2, 3 · Perde 1</td></tr>
+</tbody></table>
+<p>Dördüncü bir "strateji" daha vardır: sorunu yok saymak (devekuşu yaklaşımı). Gerçek işletim sistemlerinin çoğu deadlock'u pratikte böyle ele alır. Bu projenin amacı ise tam tersine sorunu görünür kılmaktır.</p>
+<p>Ayrıca sezgisel bir <b>risk seviyesi</b> (LOW / MEDIUM / HIGH / CRITICAL) her adımda hesaplanır: deadlock henüz yokken "işler kötüye gidiyor" demenin bir yolu (<code>risk.py</code>).</p>
+
+<h2>1.4 Neden gerçek process değil, simülasyon?</h2>
+<p>Gerçek process ve kilitlerle deadlock oluşturmak mümkündür, ama sonucu zamanlamaya bağlıdır: aynı program bir çalıştırmada kilitlenir, bir sonrakinde kilitlenmez. Böyle bir sistem ne adım adım anlatılabilir ne de test edilebilir. Simülasyonda ise:</p>
+<ul>
+<li>Her şey <b>deterministiktir</b>: aynı senaryo her seferinde aynı adımlarla aynı sonuca gider. Bu yüzden geri alma, geçmişte bir adıma dönme ve 223 otomatik test mümkündür.</li>
+<li>Her an <b>durdurulup incelenebilir</b>: kim neyi tutuyor, kim neyi bekliyor, Banker's ne diyor.</li>
+<li>Algoritmalar kitaptaki hâlleriyle, <b>dış etkilerden arınmış</b> olarak çalışır.</li>
+</ul>
+
+<h2>1.5 Projenin kapsamı ve sınırları</h2>
+<table>
+<thead><tr><th>Yapar</th><th>Yapmaz</th></tr></thead>
+<tbody>
+<tr><td>Process ve kaynakları (tek ve çok birimli) modeller; istek, bekleme, bırakma</td><td>Gerçek işletim sistemi process'i, iş parçacığı ya da kilit kullanmaz</td></tr>
+<tr><td>RAG döngü araması ve Silberschatz 8.7.2 tespit algoritması</td><td>CPU zamanlaması yapmaz; "zaman" olayların sırasıdır</td></tr>
+<tr><td>Banker's güvenlik ve istek algoritmaları; isteğe bağlı koruma</td><td>Bir process aynı anda yalnızca bir kaynağı bekleyebilir (bilinçli sadeleştirme)</td></tr>
+<tr><td>Sonlandırma ve geri alma ile maliyetli kurtarma</td><td>Geri alınan process'in "yaptığı işi" gerçekten geri sarmaz; yalnızca kaynağı alır</td></tr>
+<tr><td>Canlı web arayüzü, anlatım hikâyeleri, konsol aracı, otomatik testler</td><td>Çok kullanıcılı değildir: tek kişilik yerel demo sunucusu</td></tr>
+</tbody></table>
+
+<h2>1.6 Projenin hikâyesi</h2>
+<p>Proje 11 haftalık bir planla geliştirildi; her hafta sonunda çalışan bir sürüm GitHub'a gönderildi ve <code>hafta-XX</code> etiketiyle işaretlendi (Bölüm 9'da zaman çizelgesi var).</p>
+<table>
+<thead><tr><th>Hafta</th><th>Ne eklendi?</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Proje tanımı, 11 haftalık plan, kavram el kitabı, depo iskeleti</td></tr>
+<tr><td>2–3</td><td>Process ve Resource sınıfları, çok birimli kaynaklar, olay günlüğü, JSON senaryolar</td></tr>
+<tr><td>4–5</td><td>RAG, DFS döngü arama, tespit algoritması, SVG graf ve adım adım önizleme</td></tr>
+<tr><td>6</td><td>Banker's Algorithm (güvenlik ve istek algoritmaları)</td></tr>
+<tr><td>7</td><td>Risk seviyeleri ve nedenleri</td></tr>
+<tr><td>8</td><td>Kurtarma: sonlandırma, geri alma, maliyet formülü</td></tr>
+<tr><td>9</td><td>Motor (<code>engine.py</code>) ve Flask web dashboard'u</td></tr>
+<tr><td>10</td><td>Test ve iyileştirme: sistem testleri, uç durumlar, çoklu deadlock</td></tr>
+<tr><td>11</td><td>Final demo senaryosu, final raporu, sunum</td></tr>
+<tr><td>Sonrası</td><td>Canlı simülasyon arayüzü (hikâyeler, kutucuklar, Banker's koruması) ve bu kitap</td></tr>
+</tbody></table>

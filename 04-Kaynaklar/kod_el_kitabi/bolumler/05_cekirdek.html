@@ -1,0 +1,59 @@
+<h1 id="cekirdek"><span class="bno">Bölüm 4</span>Çekirdek modüller</h1>
+<p class="bolum-giris">Deadlock'un oluştuğu, bulunduğu, önceden sezildiği ve çözüldüğü yer. Dosyalar <b>bağımlılık sırasıyla</b> anlatılır: her dosya yalnızca kendinden önce anlatılanları kullanır. Bu bölümdeki her satır açıklanmıştır.</p>
+<div class="sema"><svg viewBox="0 0 720 150" font-family="Menlo, monospace" font-size="11.5">
+  <defs><marker id="bg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2e6da4"/></marker></defs>
+  <g fill="#eaf1f9" stroke="#2e6da4" stroke-width="1.5">
+    <rect x="8" y="12" width="96" height="30" rx="6"/><rect x="8" y="62" width="96" height="30" rx="6"/><rect x="8" y="112" width="96" height="30" rx="6"/>
+    <rect x="150" y="12" width="104" height="30" rx="6"/><rect x="150" y="62" width="104" height="30" rx="6"/>
+    <rect x="300" y="37" width="96" height="30" rx="6"/><rect x="300" y="100" width="96" height="30" rx="6"/>
+    <rect x="442" y="62" width="96" height="30" rx="6"/>
+  </g>
+  <g fill="#f1ecfa" stroke="#6d3fc0" stroke-width="1.5"><rect x="584" y="37" width="128" height="30" rx="6"/><rect x="584" y="100" width="128" height="30" rx="6"/></g>
+  <g text-anchor="middle" fill="#1d2733">
+    <text x="56" y="31">process</text><text x="56" y="81">event_log</text><text x="56" y="131">turkish</text>
+    <text x="202" y="31">resource</text><text x="202" y="81">detection</text>
+    <text x="348" y="56">bankers</text><text x="348" y="119">recovery</text><text x="490" y="81">risk</text>
+    <text x="648" y="56">engine</text><text x="648" y="119">explain</text>
+  </g>
+  <g stroke="#2e6da4" stroke-width="1.4" fill="none">
+    <path d="M104,27 H148" marker-end="url(#bg)"/><path d="M104,127 Q130,127 150,42" marker-end="url(#bg)"/>
+    <path d="M254,77 L298,57" marker-end="url(#bg)"/><path d="M254,77 L298,112" marker-end="url(#bg)"/>
+    <path d="M396,52 L440,72" marker-end="url(#bg)"/><path d="M254,82 Q350,100 440,82" marker-end="url(#bg)"/>
+    <path d="M538,77 L582,57" marker-end="url(#bg)"/><path d="M396,115 H582" marker-end="url(#bg)"/>
+    <path d="M396,48 Q500,20 582,48" marker-end="url(#bg)"/><path d="M648,67 V98" marker-end="url(#bg)"/>
+  </g>
+  <text x="440" y="140" font-family="Helvetica" font-size="10" fill="#5b6b80">ok: "şunu kullanır" (yalnızca önemli bağımlılıklar)</text>
+</svg></div>
+
+<h2>4.1 Veri modeli</h2>
+<p>İlk dört dosya sistemin "nesnelerini" tanımlar: process, kaynak, olay günlüğü ve Türkçe ek yardımcısı. Algoritma yoktur; kurallar (kim neyi tutabilir, ne zaman beklenir) buradadır.</p>
+<!--DOSYA src/process.py-->
+<!--DOSYA src/resource.py-->
+<!--DOSYA src/event_log.py-->
+<!--DOSYA src/turkish.py-->
+
+<h2>4.2 Tespit</h2>
+<!--DOSYA src/detection.py-->
+<h3>Kitap ↔ kod</h3>
+<p>Silberschatz'ın tespit algoritmasının her adımı ve bizim koddaki karşılığı (satırlar koddan canlı alınır):</p>
+<!--SEKIL kitap_kod_tespit-->
+<!--SEKIL film_dfs-->
+
+<h2>4.3 Kaçınma: Banker's</h2>
+<!--DOSYA src/bankers.py-->
+<h3>Kitap ↔ kod</h3>
+<!--SEKIL kitap_kod_bankers-->
+<!--SEKIL film_bankers-->
+
+<h2>4.4 Risk</h2>
+<!--DOSYA src/risk.py-->
+
+<h2>4.5 Kurtarma</h2>
+<!--DOSYA src/recovery.py-->
+<!--SEKIL film_maliyet-->
+
+<h2>4.6 Motor</h2>
+<!--DOSYA src/engine.py-->
+
+<h2>4.7 Açıklama motoru</h2>
+<!--DOSYA src/explain.py-->

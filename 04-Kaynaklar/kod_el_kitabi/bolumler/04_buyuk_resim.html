@@ -1,0 +1,121 @@
+<h1 id="buyuk-resim"><span class="bno">Bölüm 3</span>Büyük resim</h1>
+<p class="bolum-giris">Tek tek dosyalara girmeden önce: proje hangi dosyalardan oluşuyor, bu dosyalar hangi katmanlara ayrılıyor ve bir tıklama sistemin içinde hangi yoldan geçiyor?</p>
+
+<h2>3.1 Klasör ağacı</h2>
+<p>Satır sayıları dosyalardan canlı sayılır. Depo aynı zamanda bir Obsidian kasasıdır: <code>00-Genel/ … 04-Kaynaklar/</code> klasörleri haftalık notları, günlükleri, raporları ve PDF'leri tutar; kod <code>src/</code>, testler <code>tests/</code>, senaryolar <code>scenarios/</code> altındadır.</p>
+<!--SEKIL klasor_agaci-->
+
+<h2>3.2 Katmanlar</h2>
+<p>Kod dört katmana ayrılır ve bağımlılık yalnızca <b>aşağı doğru</b> akar: çekirdek algoritmalar hiçbir şeyin ekranda nasıl göründüğünü bilmez; motor ekranı bilmez; web sunucusu yalnızca motoru çağırıp sonucu JSON'a çevirir; tarayıcı yalnızca JSON'u çizer. Bu ayrım <b>MVC</b> (Model – View – Controller) düzenidir: Model = motor + çekirdek, Controller = Flask, View = tarayıcı.</p>
+<div class="sema"><svg viewBox="0 0 720 390" font-family="Helvetica, Arial" font-size="12">
+  <defs><marker id="ks" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#5b6b80"/></marker></defs>
+  <g>
+    <rect x="10" y="10" width="560" height="72" rx="10" fill="#fdf1e7" stroke="#d9661f" stroke-width="2"/>
+    <text x="24" y="32" font-weight="700" fill="#d9661f" font-size="13">TARAYICI · View</text>
+    <text x="24" y="50" fill="#1d2733">src/static/canli/  ·  JavaScript + SVG, kütüphanesiz</text>
+    <text x="24" y="69" fill="#5b6b80" font-family="Menlo, monospace" font-size="11">api.js · graph.js · charts.js · callout.js · ui.js · canli.css</text>
+
+    <rect x="10" y="112" width="560" height="62" rx="10" fill="#eaf4ee" stroke="#2e7d4f" stroke-width="2"/>
+    <text x="24" y="134" font-weight="700" fill="#2e7d4f" font-size="13">WEB SUNUCUSU · Controller</text>
+    <text x="24" y="156" fill="#5b6b80" font-family="Menlo, monospace" font-size="11">app.py (Flask rotaları, hata → 400)  ·  api.py (serialize → JSON)</text>
+
+    <rect x="10" y="204" width="560" height="62" rx="10" fill="#f1ecfa" stroke="#6d3fc0" stroke-width="2"/>
+    <text x="24" y="226" font-weight="700" fill="#6d3fc0" font-size="13">MOTOR · Model</text>
+    <text x="24" y="248" fill="#5b6b80" font-family="Menlo, monospace" font-size="11">engine.py (Simulation, event sourcing)  ·  explain.py (kutucuk metinleri)</text>
+
+    <rect x="10" y="296" width="560" height="84" rx="10" fill="#eaf1f9" stroke="#2e6da4" stroke-width="2"/>
+    <text x="24" y="318" font-weight="700" fill="#2e6da4" font-size="13">ÇEKİRDEK ALGORİTMALAR · Model</text>
+    <text x="24" y="340" fill="#5b6b80" font-family="Menlo, monospace" font-size="11">process.py · resource.py · event_log.py · turkish.py</text>
+    <text x="24" y="358" fill="#5b6b80" font-family="Menlo, monospace" font-size="11">detection.py (RAG, DFS, tespit) · bankers.py · risk.py · recovery.py</text>
+  </g>
+  <g stroke="#5b6b80" stroke-width="1.8" fill="none">
+    <path d="M200,82 V112" marker-end="url(#ks)" marker-start="url(#ks)"/>
+    <path d="M200,174 V204" marker-end="url(#ks)"/>
+    <path d="M200,266 V296" marker-end="url(#ks)"/>
+    <path d="M580,330 H610 V238 H570" marker-end="url(#ks)"/>
+  </g>
+  <g fill="#1d2733" font-size="11">
+    <text x="210" y="101">HTTP · JSON (fetch ⇄ jsonify)</text>
+    <text x="210" y="193">Simulation'ı çağırır</text>
+    <text x="210" y="285">algoritmaları kullanır</text>
+  </g>
+  <g>
+    <rect x="596" y="112" width="116" height="62" rx="8" fill="#f4f6f9" stroke="#8a97a8" stroke-dasharray="4 3"/>
+    <text x="654" y="134" text-anchor="middle" font-weight="700" fill="#5b6b80" font-size="11">Diğer kullanıcılar</text>
+    <text x="654" y="151" text-anchor="middle" fill="#5b6b80" font-size="10.5">run_scenario (konsol)</text>
+    <text x="654" y="166" text-anchor="middle" fill="#5b6b80" font-size="10.5">/pano (eski dashboard)</text>
+    <path d="M654,174 V196 H572" stroke="#8a97a8" stroke-width="1.5" fill="none" stroke-dasharray="4 3" marker-end="url(#ks)"/>
+    <rect x="596" y="10" width="116" height="72" rx="8" fill="#fbefd9" stroke="#b9770e"/>
+    <text x="654" y="34" text-anchor="middle" font-weight="700" fill="#8a5a0e" font-size="11">scenarios/*.json</text>
+    <text x="654" y="52" text-anchor="middle" fill="#8a5a0e" font-size="10.5">kaynaklar, processler,</text>
+    <text x="654" y="67" text-anchor="middle" fill="#8a5a0e" font-size="10.5">olaylar, hikâye alanları</text>
+    <path d="M700,82 V250 H572" stroke="#b9770e" stroke-width="1.5" fill="none" marker-end="url(#ks)"/>
+  </g>
+  <text x="616" y="290" fill="#5b6b80" font-size="10">bağımlılık:</text>
+  <text x="616" y="303" fill="#5b6b80" font-size="10">yalnızca aşağı</text>
+</svg></div>
+<div class="kutu neden"><div class="kutu-baslik">Neden böyle yaptık?</div><div class="kutu-alt">Algoritmalar yalnızca Python'da</div><p>Tarayıcıdaki JavaScript hiçbir algoritma çalıştırmaz: döngü, Banker's, risk, kurtarma ve hatta kutucuk cümleleri Python'da hesaplanır ve JSON olarak gelir. Böylece algoritma tek yerde yaşar, pytest ile test edilir ve konsol aracı, eski dashboard ve canlı arayüz birebir aynı sonucu gösterir.</p></div>
+
+<h2>3.3 Bir isteğin yolculuğu</h2>
+<p>Serbest modda P2'yi R2'nin üstüne sürükleyip bıraktığında olanlar, dosya ve satır numarasıyla (satır numaraları koddan otomatik bulunur):</p>
+<!--SEKIL yolculuk-->
+<p>Bütün yolculuk tek bir HTTP isteğidir ve birkaç milisaniye sürer. Hata olursa (ör. bekleyen bir process'i sürüklemek) 5. durakta <code>ValueError</code> fırlar, Flask 400 ve açıklama kutusu döner, durum hiç değişmez.</p>
+
+<h2>3.4 Sınıflar ve ilişkileri</h2>
+<div class="sema"><svg viewBox="0 0 720 360" font-family="Helvetica, Arial" font-size="11">
+  <defs><marker id="sd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#5b6b80"/></marker>
+  <marker id="sk" viewBox="0 0 12 12" refX="1" refY="6" markerWidth="11" markerHeight="11" orient="auto"><path d="M1,6L6,1L11,6L6,11z" fill="#6d3fc0"/></marker></defs>
+  <g font-family="Menlo, monospace">
+    <rect x="250" y="8" width="220" height="150" rx="6" fill="#f1ecfa" stroke="#6d3fc0" stroke-width="1.8"/>
+    <rect x="250" y="8" width="220" height="24" rx="6" fill="#6d3fc0"/>
+    <text x="360" y="25" text-anchor="middle" fill="#fff" font-weight="700" font-family="Helvetica">Simulation · engine.py</text>
+    <text x="260" y="48">data, cursor</text><text x="260" y="62">resources {ad: Resource}</text>
+    <text x="260" y="76">processes {ad: Process}</text><text x="260" y="90">history [Step]</text>
+    <line x1="250" y1="98" x2="470" y2="98" stroke="#6d3fc0"/>
+    <text x="260" y="114">step() apply() apply_option()</text><text x="260" y="128">goto() undo() analysis()</text>
+    <text x="260" y="142">_apply()  ← tek kapı</text>
+
+    <rect x="10" y="200" width="200" height="120" rx="6" fill="#eaf1f9" stroke="#2e6da4" stroke-width="1.8"/>
+    <rect x="10" y="200" width="200" height="24" rx="6" fill="#2e6da4"/>
+    <text x="110" y="217" text-anchor="middle" fill="#fff" font-weight="700" font-family="Helvetica">Resource</text>
+    <text x="20" y="240">name, total_instances</text><text x="20" y="254">allocation {Process: n}</text>
+    <text x="20" y="268">waiting_queue [(P, n)]</text>
+    <line x1="10" y1="276" x2="210" y2="276" stroke="#2e6da4"/>
+    <text x="20" y="292">acquire() release()</text><text x="20" y="306">available_instances</text>
+
+    <rect x="260" y="200" width="200" height="120" rx="6" fill="#eaf1f9" stroke="#2e6da4" stroke-width="1.8"/>
+    <rect x="260" y="200" width="200" height="24" rx="6" fill="#2e6da4"/>
+    <text x="360" y="217" text-anchor="middle" fill="#fff" font-weight="700" font-family="Helvetica">Process</text>
+    <text x="270" y="240">name, state</text><text x="270" y="254">held_resources {ad: n}</text>
+    <text x="270" y="268">max_claim (Banker's)</text><text x="270" y="282">priority, victim_count</text>
+    <text x="270" y="302" fill="#5b6b80">READY | WAITING |</text><text x="270" y="314" fill="#5b6b80">TERMINATED</text>
+
+    <rect x="510" y="10" width="200" height="92" rx="6" fill="#fff" stroke="#6d3fc0" stroke-width="1.5"/>
+    <rect x="510" y="10" width="200" height="22" rx="6" fill="#8f6fd0"/>
+    <text x="610" y="26" text-anchor="middle" fill="#fff" font-weight="700" font-family="Helvetica">Step (geçmişin bir adımı)</text>
+    <text x="518" y="48">title, action</text><text x="518" y="62">from_scenario, risk</text>
+    <text x="518" y="76">decision, applied</text><text x="518" y="90">free_units, refused</text>
+
+    <rect x="510" y="130" width="200" height="200" rx="6" fill="#fff" stroke="#6d3fc0" stroke-width="1.5"/>
+    <rect x="510" y="130" width="200" height="22" rx="6" fill="#8f6fd0"/>
+    <text x="610" y="146" text-anchor="middle" fill="#fff" font-weight="700" font-family="Helvetica">Analysis (anlık analiz)</text>
+    <text x="518" y="170" font-weight="700">report: DeadlockReport</text><text x="530" y="184" fill="#5b6b80">deadlocked, cycles</text>
+    <text x="518" y="204" font-weight="700">safety: (safe, sıra)</text><text x="530" y="218" fill="#5b6b80">Banker's; ya da None</text>
+    <text x="518" y="238" font-weight="700">risk: RiskAssessment</text><text x="530" y="252" fill="#5b6b80">level, reasons</text>
+    <text x="518" y="272" font-weight="700">options: [RecoveryOption]</text><text x="530" y="286" fill="#5b6b80">kind, process, resource,</text><text x="530" y="300" fill="#5b6b80">cost, freed_units</text>
+  </g>
+  <g stroke="#6d3fc0" stroke-width="1.5" fill="none">
+    <path d="M300,158 L150,198" marker-start="url(#sk)"/>
+    <path d="M360,158 V198" marker-start="url(#sk)"/>
+    <path d="M470,70 H508" marker-start="url(#sk)"/>
+    <path d="M470,130 L508,180" stroke-dasharray="4 3" marker-end="url(#sd)"/>
+  </g>
+  <path d="M210,254 H258" stroke="#5b6b80" stroke-width="1.5" fill="none" marker-end="url(#sd)"/>
+  <g fill="#1d2733" font-size="10.5">
+    <text x="178" y="176">1 : n</text><text x="366" y="186">1 : n</text><text x="474" y="64">1 : n</text>
+    <text x="478" y="146" fill="#5b6b80">analysis()</text><text x="478" y="158" fill="#5b6b80">üretir</text>
+    <text x="214" y="248" fill="#5b6b80">tutan /</text><text x="214" y="270" fill="#5b6b80">bekleyen</text>
+  </g>
+  <text x="10" y="352" fill="#5b6b80" font-size="10.5">◆ sahiplik (Simulation bunları oluşturur ve tutar)   → kullanım   - - → üretim</text>
+</svg></div>
+<p><b>Simulation</b> kaynakları, processleri ve geçmişi (adımları) <b>sahiplenir</b>. Kaynak, kendisini tutan ve bekleyen processlere nesne olarak bağlıdır; process ise tuttuğu kaynakları adlarıyla bilir. <b>Analysis</b> saklanmaz: her istendiğinde o anki durumdan yeniden hesaplanır.</p>

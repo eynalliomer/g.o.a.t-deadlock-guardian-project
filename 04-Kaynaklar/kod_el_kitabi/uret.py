@@ -237,8 +237,8 @@ def dosya_bolumu(kaynak: str) -> str:
     if not cekirdek and onceki < toplam:
         out.append(f'<div class="atlandi">⋯ satır {onceki + 1}–{toplam} bu kitapta gösterilmiyor</div>')
     for tur, baslik, metin in a.kutular:
-        out.append(f'<div class="kutu {tur}"><div class="kutu-baslik">{KUTU_ADI[tur]}'
-                   f'{": " + html.escape(baslik) if baslik else ""}</div>{md(metin)}</div>')
+        alt = f'<div class="kutu-alt">{satir_ici(baslik)}</div>' if baslik else ""
+        out.append(f'<div class="kutu {tur}"><div class="kutu-baslik">{KUTU_ADI[tur]}</div>{alt}{md(metin)}</div>')
     out.append("</section>")
     return "\n".join(out)
 
