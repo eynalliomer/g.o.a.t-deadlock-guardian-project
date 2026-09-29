@@ -1,0 +1,14 @@
+{
+    "description": "Karşılaştırma (sol): hafta4_dongu_deadlock_yok ile aynı olaylar, ama R1'in tek birimi var. P3 R1'i alamayıp bekliyor; döngü kurulunca P1 ve P2 deadlock'a düşüyor.",
+    "resources": [
+        {"name": "R1", "total_instances": 1},
+        {"name": "R2", "total_instances": 1}
+    ],
+    "events": [
+        {"action": "acquire", "process": "P1", "resource": "R1"},
+        {"action": "acquire", "process": "P3", "resource": "R1"},
+        {"action": "acquire", "process": "P2", "resource": "R2"},
+        {"action": "acquire", "process": "P1", "resource": "R2"},
+        {"action": "acquire", "process": "P2", "resource": "R1"}
+    ]
+}

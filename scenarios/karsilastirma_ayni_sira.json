@@ -1,0 +1,17 @@
+{
+    "description": "Karşılaştırma (sağ): iki process de kaynakları aynı sırayla (önce R1, sonra R2) istiyor. P2, R1'i beklerken hiçbir şey tutmadığı için döngü kurulamıyor; deadlock yok.",
+    "resources": [
+        {"name": "R1", "total_instances": 1},
+        {"name": "R2", "total_instances": 1}
+    ],
+    "events": [
+        {"action": "acquire", "process": "P1", "resource": "R1"},
+        {"action": "acquire", "process": "P2", "resource": "R1"},
+        {"action": "acquire", "process": "P1", "resource": "R2"},
+        {"action": "release", "process": "P1", "resource": "R2"},
+        {"action": "release", "process": "P1", "resource": "R1"},
+        {"action": "acquire", "process": "P2", "resource": "R2"},
+        {"action": "release", "process": "P2", "resource": "R2"},
+        {"action": "release", "process": "P2", "resource": "R1"}
+    ]
+}
