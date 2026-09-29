@@ -21,23 +21,33 @@ def build_rag(resources) -> dict:
     return graph
 
 
-def find_cycle(graph: dict):
-    """Grafta döngü arar (DFS, üç renk). Döngü varsa düğüm listesini, yoksa None döner."""
+def find_cycle(graph: dict, trace=None):
+    """Grafta döngü arar (DFS, üç renk). Döngü varsa düğüm listesini, yoksa None döner.
+
+    trace: isteğe bağlı; her adımda trace(olay, düğüm, yol) çağrılır ("gri", "geri", "siyah", "dongu").
+    Algoritmayı değiştirmez; kod el kitabındaki adım adım şekil bununla üretilir.
+    """
     color = {node: WHITE for node in graph}
     path = []  # şu anki DFS yolu (gri düğümler)
+    note = trace or (lambda *event: None)
 
     def dfs(node):
         color[node] = GRAY
         path.append(node)
+        note("gri", node, list(path))
         for neighbor in graph[node]:
             if color[neighbor] == GRAY:  # yoldaki bir düğüme geri döndük → döngü
-                return path[path.index(neighbor):]
+                note("geri", neighbor, list(path))
+                cycle = path[path.index(neighbor):]
+                note("dongu", neighbor, cycle)
+                return cycle
             if color[neighbor] == WHITE:
                 cycle = dfs(neighbor)
                 if cycle:
                     return cycle
         color[node] = BLACK
         path.pop()
+        note("siyah", node, list(path))
         return None
 
     for node in graph:
@@ -89,12 +99,13 @@ def find_cycles(graph: dict) -> list:
     return cycles
 
 
-def run_to_completion(work, demand, allocation, finished):
+def run_to_completion(work, demand, allocation, finished, trace=None):
     """Work/Finish döngüsü: tespit algoritması ve Banker's güvenlik kontrolünün ortak çekirdeği.
 
     demand: her process'in bitmek için istediği ({process: {kaynak: adet}});
       tespitte Request (şu an beklediği), Banker's'ta Need (en kötü durumda isteyebileceği).
     finished: {process: baştan bitmiş sayılıyor mu}
+    trace: isteğe bağlı; her bitişte trace(process, bitmeden önceki work, demand) çağrılır.
     Dönen: (bitiş sırası, bitemeyen processler)
     """
     work = dict(work)  # çağıranın sözlüğünü bozmamak için kopya
@@ -108,6 +119,8 @@ def run_to_completion(work, demand, allocation, finished):
                 continue
             if all(amount <= work.get(r, 0) for r, amount in demand.get(name, {}).items()):
                 # İsteği karşılanabiliyor → işini bitirip elindekileri bırakacağını varsay.
+                if trace:  # isteğe bağlı: kod el kitabının adım adım tablosu için (algoritmayı değiştirmez)
+                    trace(name, dict(work), demand.get(name, {}))
                 for r, amount in allocation.get(name, {}).items():
                     work[r] = work.get(r, 0) + amount
                 finished[name] = True
