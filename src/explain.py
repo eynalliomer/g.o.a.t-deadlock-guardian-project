@@ -45,7 +45,7 @@ def _refused(sim, action):
     allocation.setdefault(name, {})[res] = allocation.get(name, {}).get(res, 0) + amount
     lines = ["Verilseydi herkesin bitebileceği bir sıra kalmayacaktı."]
     lines += _stuck_lines(available, _unfinishable(available, maximum, allocation))[1:]
-    return _make("refused", f"🛡 Reddedildi: {name}, {res} isteği güvensiz", lines, name,
+    return _make("refused", f"Reddedildi: {name}, {res} isteği güvensiz", lines, name,
                  f"{name} bekletildi; güvenli olduğunda yeniden isteyebilir. Deadlock'a giden yol baştan kapandı.",
                  pause=True)
 
@@ -76,7 +76,7 @@ def _unsafe(sim, step):
     available, maximum, allocation = system_state(sim.process_list, sim.resource_list)
     lines = ["İstek verildi ama artık herkesin bitebileceği bir sıra yok (UNSAFE)."]
     lines += _stuck_lines(available, _unfinishable(available, maximum, allocation))
-    return _make("unsafe", f"⚠ Güvensiz durum: {_short(step.title)}", lines, name,
+    return _make("unsafe", f"Güvensiz durum: {_short(step.title)}", lines, name,
                  "Henüz deadlock yok ama yolu açıldı. Banker's korumasını aç: bu istek bekletilirdi.", pause=True)
 
 

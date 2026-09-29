@@ -17,7 +17,7 @@ def test_ana_sayfa_canli_arayuz(client):
 
 
 def test_statik_dosyalar_sunuluyor(client):
-    for name in ["api.js", "graph.js", "charts.js", "compare.js", "ui.js", "canli.css"]:
+    for name in ["api.js", "graph.js", "charts.js", "callout.js", "ui.js", "canli.css"]:
         assert client.get(f"/static/canli/{name}").status_code == 200
 
 

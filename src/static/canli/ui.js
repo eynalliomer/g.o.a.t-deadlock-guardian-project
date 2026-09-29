@@ -1,9 +1,13 @@
-// Arayüzün beyni: modlar, "Şimdi ne oldu?" anlatısı, kontroller, menüler, klavye.
-// Her eylem sunucuya gider; sunucunun döndürdüğü yeni durum bütün grafikleri yeniden çizer.
+// Arayüzün beyni: Anlatım (üç hikâye, kutucuklar, oynatma temposu) ve Serbest mod (açıklamalı deneme).
+// Her eylem sunucuya gider; sunucunun döndürdüğü yeni durum grafikleri ve kutucuğu yeniden çizer.
+// Kutucuk metinleri sunucudan (src/explain.py) gelir; burada yalnızca ne zaman ve hangi düğmelerle gösterileceği seçilir.
 (function () {
   const $ = id => document.getElementById(id);
-  const ui = {mode: "anlatim", state: null, tab: "fill", playTimer: null, lastLevel: null};
+  const STEP_MS = 2500;  // sıradan adımlar arasındaki bekleme
+  const ui = {mode: "anlatim", state: null, tab: "fill", playing: false, timer: null, stories: [],
+              guard: false, dismissed: -1, error: null};
 
+  let callouts = null;
   const rag = new DG.RagView($("rag"), {
     interactive: true,
     onRequest: (process, resource) => {
@@ -11,82 +15,169 @@
       act({action: "acquire", process, resource, amount: 1});
     },
     onNodeClick: (kind, data, event) => openNodeMenu(kind, data, event),
+    onDraw: () => callouts && callouts.position(),
   });
+  callouts = new DG.Callouts($("callouts"), rag);
 
   // --- durum güncelleme ---
   async function refresh(promise) {
+    clearTimeout(ui.timer);
     try {
       ui.state = await promise;
     } catch (e) {
-      return;  // uyarı baloncuğu api.js'te gösterildi; durum değişmedi
+      if (e.explain) { ui.error = e.explain; showCallout(); }  // geçersiz işlem: durum değişmedi, nedeni kutucukta
+      return;
     }
+    ui.error = null;
+    ui.dismissed = -1;
     render();
   }
-  const act = body => refresh(DG.api.action(body));
+  function act(body) {
+    if (ui.guard && body.action === "acquire") body = {...body, guard: true};  // Banker's koruması açık
+    return refresh(DG.api.action(body));
+  }
 
   function render() {
     const s = ui.state;
-    if (s.risk.level === "CRITICAL" && ui.lastLevel !== "CRITICAL") stopPlay();  // deadlock anında oynatma durur
-    ui.lastLevel = s.risk.level;
     rag.update(s);
-    DG.charts.drawPulse($("pulse"), s.timeline, s.timeline.length - 1, n => refresh(DG.api.goto(n)));
+    DG.charts.drawPulse($("pulse"), s.timeline, s.timeline.length - 1, n => { pause(); refresh(DG.api.goto(n)); });
     if (ui.tab === "fill") DG.charts.drawFill($("fill"), s);
     else DG.charts.drawMatrix($("matrix"), s);
     const badge = $("risk-badge");
     badge.textContent = "RİSK: " + s.risk.level;
     badge.className = "risk-badge lv-" + s.risk.level;
-    syncScenarioSelect();
-    renderNarration();
+    renderStoryLabel();
+    renderStrip();
     renderControls();
+    showCallout();
+    schedule();
   }
 
-  // --- "Şimdi ne oldu?" ---
-  function renderNarration() {
-    const s = ui.state, box = $("narration");
+  // --- hikâyeler: her birinin iki perdesi var (Perde 1 dosyası "next" ile Perde 2'yi gösterir) ---
+  const storyIndex = () => ui.stories.findIndex(st => st.parts.includes(ui.state.scenario));
+  function renderStoryLabel() {
+    const s = ui.state, box = $("story-label");
     box.replaceChildren();
-    const h = document.createElement("h2");
-    h.textContent = "Şimdi ne oldu?";
-    box.append(h);
-    const line = (cls, text) => { const p = document.createElement("p"); p.className = cls; p.textContent = text; box.append(p); };
+    if (!s.story) { box.textContent = ui.mode === "serbest" ? "Serbest deneme" : s.scenario; return; }
+    const b = document.createElement("b");
+    b.textContent = s.story.title;
+    box.append(`Hikâye ${storyIndex() + 1}/${ui.stories.length} · `, b, ` · Perde ${s.story.part}: ${s.story.part_title}`);
+  }
+  function loadStory(i) {
+    const n = ui.stories.length;
+    return refresh(DG.api.load(ui.stories[((i % n) + n) % n].file));
+  }
+  const nextStory = () => loadStory(storyIndex() + 1);  // hikâye dışı senaryoda (-1) ilk hikâye açılır
+
+  // --- oynatma temposu: sıradan adımlar kendiliğinden geçer, "pause" diyen açıklamada kart "Devam ▶"ı bekler ---
+  function waitingForCard() {
+    const s = ui.state;
+    return !s.last || !s.next_event || !!(s.explain && s.explain.pause);
+  }
+  function schedule() {
+    clearTimeout(ui.timer);
+    if (ui.mode !== "anlatim" || !ui.playing || waitingForCard()) return;
+    ui.timer = setTimeout(() => refresh(DG.api.step()), STEP_MS);
+  }
+  // "Devam ▶": sıradaki olay; perde bitince sıradaki perde, hikâye bitince sıradaki hikâye.
+  function next() {
+    ui.playing = true;
+    const s = ui.state;
+    if (s.next_event) return refresh(DG.api.step());
+    if (s.story && s.story.next) return refresh(DG.api.load(s.story.next));
+    return nextStory();
+  }
+  function play() {
+    if (waitingForCard()) return next();
+    ui.playing = true;
+    refresh(DG.api.step());
+  }
+  function pause() {
+    ui.playing = false;
+    clearTimeout(ui.timer);
+    if (ui.state) renderControls();
+  }
+  const recover = i => { ui.playing = ui.mode === "anlatim"; refresh(DG.api.option(i)); };
+
+  // --- kutucuklar ---
+  function showCallout() {
+    if (ui.error) return callouts.show(ui.error);
+    if (ui.mode === "anlatim") showNarration(ui.state);
+    else showFree(ui.state);
+  }
+
+  function showNarration(s) {
+    const e = s.explain;
+    const where = s.story ? `Hikâye ${storyIndex() + 1}/${ui.stories.length} · Perde ${s.story.part}: ${s.story.part_title}` : null;
     if (!s.last) {
-      line("n-title", ui.mode === "anlatim"
-        ? "Başlangıç. İlk olaya geçmek için İleri ▶ (ya da → tuşu)."
-        : "Serbest mod: bir process'i bir kaynağın üstüne sürükle ya da bir düğüme tıkla.");
-      line("n-result", s.description);
-    } else {
-      line("n-title", s.last.title);
-      line("n-result", resultSentence(s));
-      if (s.last.note) line("n-note", s.last.note);
+      return callouts.show({kind: "intro", center: true, title: s.story ? s.story.title : s.scenario, kicker: where,
+                            lines: [s.description]}, [{label: "▶ Oynat", primary: true, onClick: next}]);
     }
-    if (s.options.length) box.append(optionButtons(s.options));
+    if (!s.next_event && s.story && e.kind === "finish") {
+      const last = !s.story.next;
+      return callouts.show({kind: "finish", center: true, title: last ? "Hikâye bitti: ne öğrendik?" : "Perde 1 bitti: ne oldu?",
+                            kicker: where, lines: [s.story.lesson]},
+                           [{label: last ? "Sıradaki hikâye ▶" : "Perde 2: Nasıl önlerdik? ▶", primary: true, onClick: next}]);
+    }
+    if (e.kind === "deadlock" && s.options.length) {
+      const [best, ...rest] = s.options;
+      return callouts.show(e, [
+        {label: `Devam ▶ ${best.label} (maliyet ${best.cost}, önerilen)`, primary: true, onClick: () => recover(0)},
+        ...rest.slice(0, 3).map(o => ({label: `${o.label} · maliyet ${o.cost}`, onClick: () => recover(o.index)})),
+      ]);
+    }
+    if (e.pause) return callouts.show(e, [{label: "Devam ▶", primary: true, onClick: next}]);
+    callouts.show(e);
   }
 
-  function resultSentence(s) {
-    const parts = [];
-    if (s.last.applied.length) parts.push("Kurtarma uygulandı, tespit yeniden çalıştı.");
-    if (s.last.decision === "UNSAFE") parts.push("Banker's: UNSAFE, artık herkesin bitebileceği bir sıra yok.");
-    else if (s.last.decision === "WAIT") parts.push("Boşta yeterli birim yok: process bekliyor.");
-    else if (s.last.decision === "SAFE") parts.push("Banker's: SAFE, istek güvenle verilebilirdi.");
-    if (s.safety && s.safety.safe && s.last.applied.length) parts.push("Güvenli sıra: " + s.safety.sequence.join(" → ") + ".");
-    parts.push(`Risk ${s.risk.level}: ${s.risk.reasons[0]}`);
-    return parts.join(" ");
+  function showFree(s) {
+    const e = s.explain;
+    if (!e) {
+      return callouts.show({kind: "intro", title: "Serbest mod", lines: [
+        "Bir process'i bir kaynağın üstüne sürükle ya da bir düğüme tıkla.",
+        "Sonuç olumsuz olursa nedenini ve nasıl önleneceğini burada göreceksin."]});
+    }
+    if (ui.dismissed === s.history_length) return callouts.clear();
+    const close = () => { ui.dismissed = s.history_length; callouts.clear(); };
+    if (e.kind === "deadlock" && s.options.length) {
+      return callouts.show(e, [
+        ...s.options.slice(0, 4).map(o => ({label: `${o.label} · maliyet ${o.cost}` + (o.index === 0 ? " (önerilen)" : ""),
+                                             best: o.index === 0, onClick: () => recover(o.index)})),
+        {label: "Kapat", onClick: close},
+      ]);
+    }
+    if (e.pause) return callouts.show(e, [{label: "Tamam", onClick: close}]);
+    callouts.show(e);
   }
 
-  function optionButtons(options) {
-    const wrap = document.createElement("div");
-    wrap.className = "options";
-    const title = document.createElement("p");
-    title.className = "n-options-title";
-    title.textContent = "Kurtarma seçenekleri (maliyet = öncelik×10 − serbest bırakılan birim×2 + kurban sayısı×5):";
-    wrap.append(title);
-    for (const o of options) {
+  // --- hikâye şeridi: her adım bir nokta (tıkla: o adıma dön), kalan olaylar boş nokta ---
+  function renderStrip() {
+    const s = ui.state, box = $("strip");
+    box.replaceChildren();
+    const label = document.createElement("span");
+    label.className = "strip-label";
+    label.textContent = s.story ? `Perde ${s.story.part}` : "Adımlar";
+    box.append(label);
+    for (const t of s.timeline) {
       const b = document.createElement("button");
-      b.className = "option-card" + (o.index === 0 ? " best" : "");
-      b.textContent = `${o.label} · maliyet ${o.cost}` + (o.index === 0 ? " · önerilen" : "");
-      b.addEventListener("click", () => refresh(DG.api.option(o.index)));
-      wrap.append(b);
+      b.className = `strip-dot lv-${t.level}` + (t.step === s.history_length ? " current" : "");
+      b.textContent = t.refused ? "🛡" : t.recovery ? "◆" : t.deadlock ? "!" : "";
+      b.title = `${t.title} · ${t.level} (tıkla: bu adıma dön)`;
+      b.addEventListener("click", () => { pause(); refresh(DG.api.goto(t.step)); });
+      box.append(b);
     }
-    return wrap;
+    if (ui.mode === "anlatim") {
+      for (let i = s.cursor; i < s.total_events; i++) {
+        const d = document.createElement("span");
+        d.className = "strip-dot future";
+        box.append(d);
+      }
+    }
+    const caption = document.createElement("div");
+    caption.className = "strip-caption";
+    caption.textContent = (s.last ? s.last.title : "Başlangıç") +
+      (ui.mode === "anlatim" && s.next_event ? ` · Sıradaki: ${s.next_event.text}` : "");
+    box.append(caption);
   }
 
   // --- kontroller ---
@@ -102,15 +193,11 @@
       box.append(b);
     };
     if (ui.mode === "anlatim") {
-      button("⟲ Baştan", () => { stopPlay(); refresh(DG.api.reset()); });
-      button("◀ Geri", () => { stopPlay(); refresh(DG.api.undo()); }, {disabled: s.history_length === 0});
-      button(ui.playTimer ? "⏸ Duraklat" : "▶ Oynat", togglePlay, {disabled: !s.next_event && !ui.playTimer});
-      button("İleri ▶", () => { stopPlay(); refresh(DG.api.step()); }, {primary: true, disabled: !s.next_event});
-      const info = document.createElement("span");
-      info.className = "progress";
-      info.textContent = `Olay ${s.cursor} / ${s.total_events}` +
-        (s.next_event ? ` · Sıradaki: ${s.next_event.text}` : " · Senaryo bitti");
-      box.append(info);
+      button("⟲ Baştan", () => { pause(); refresh(DG.api.reset()); });
+      button("◀ Geri", () => { pause(); refresh(DG.api.undo()); }, {disabled: s.history_length === 0});
+      button(ui.playing ? "⏸ Duraklat" : "▶ Oynat", () => (ui.playing ? pause() : play()), {primary: true});
+      button("İleri ▶", () => { pause(); refresh(DG.api.step()); }, {disabled: !s.next_event});
+      button("⏭ Sıradaki hikâye", () => { pause(); nextStory(); });
     } else {
       button("+ Process", () => openAddForm("process"));
       button("+ Kaynak", () => openAddForm("resource"));
@@ -118,21 +205,6 @@
       button("◀ Geri al", () => refresh(DG.api.undo()), {disabled: s.history_length === 0});
       button("Boş sistem", () => refresh(DG.api.empty()));
     }
-  }
-
-  function togglePlay() { ui.playTimer ? stopPlay() : startPlay(); }
-  function startPlay() {
-    ui.playTimer = setInterval(() => {
-      if (!ui.state.next_event) return stopPlay();
-      refresh(DG.api.step());
-    }, 2500);
-    refresh(DG.api.step());
-  }
-  function stopPlay() {
-    if (!ui.playTimer) return;
-    clearInterval(ui.playTimer);
-    ui.playTimer = null;
-    if (ui.state) renderControls();
   }
 
   // --- düğüm menüsü ve ekleme formu (aynı açılır kutu) ---
@@ -233,19 +305,16 @@
     if (!menu.contains(e.target) && !e.target.closest(".node")) closeMenu();
   });
 
-  // --- modlar, sekmeler, tema, senaryo seçimi, klavye ---
+
+  // --- modlar, sekmeler, tema, Banker's koruması, klavye ---
   function setMode(mode) {
     ui.mode = mode;
-    stopPlay();
+    pause();
     closeMenu();
-    DG.compare.stop();
+    ui.error = null;
     document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
-    $("live").classList.toggle("hidden", mode === "karsilastir");
-    $("compare").classList.toggle("hidden", mode !== "karsilastir");
-    $("scenario").disabled = mode === "karsilastir";
-    $("risk-badge").classList.toggle("hidden", mode === "karsilastir");  // karşılaştırmada iki ayrı risk var
-    if (mode === "karsilastir") DG.compare.open();
-    else if (ui.state) render();
+    $("guard-wrap").classList.toggle("hidden", mode !== "serbest");
+    if (ui.state) render();
   }
   document.querySelectorAll(".mode").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
 
@@ -264,53 +333,50 @@
   }
   $("theme").addEventListener("click", () => {
     setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-    if (ui.state && ui.mode !== "karsilastir") render();
+    if (ui.state) render();
   });
 
-  function syncScenarioSelect() {
-    const select = $("scenario");
-    if (![...select.options].some(o => o.value === ui.state.scenario)) {
-      const o = document.createElement("option");
-      o.value = o.textContent = ui.state.scenario;
-      select.append(o);
-    }
-    select.value = ui.state.scenario;
+  // Açıkken serbest moddaki her istek "guard: true" ile gider: Banker's güvensiz isteği reddeder (avoidance).
+  function setGuard(on) {
+    ui.guard = on;
+    $("guard").checked = on;
+    try { localStorage.setItem("dg-guard", on ? "1" : "0"); } catch (e) { /* yalnızca tercih: saklanamazsa sorun değil */ }
   }
-  $("scenario").addEventListener("change", e => { stopPlay(); refresh(DG.api.load(e.target.value)); });
+  $("guard").addEventListener("change", e => setGuard(e.target.checked));
 
   document.addEventListener("keydown", e => {
     if (e.target.closest("input, select")) return;
     if (e.key === "Escape") return closeMenu();
-    if (ui.mode === "karsilastir") {
-      if (e.key === "ArrowRight") DG.compare.next();
-      if (e.key === "ArrowLeft") DG.compare.prev();
-      return;
+    if (e.key === "ArrowLeft") { pause(); return refresh(DG.api.undo()); }
+    if (ui.mode !== "anlatim") return;
+    if (e.key === "ArrowRight") { pause(); refresh(DG.api.step()); }
+    if (e.key === " " && !e.target.closest("button")) {  // odaktaki düğmede boşluk zaten o düğmeye tıklar
+      e.preventDefault();
+      if (waitingForCard()) next();
+      else if (ui.playing) pause();
+      else play();
     }
-    if (e.key === "ArrowRight" && ui.mode === "anlatim" && ui.state.next_event) { stopPlay(); refresh(DG.api.step()); }
-    if (e.key === "ArrowLeft") { stopPlay(); refresh(DG.api.undo()); }
-    if (e.key === " " && ui.mode === "anlatim") { e.preventDefault(); togglePlay(); }
   });
 
-  // --- başlangıç: adresin #kısmı modu, temayı ve sekmeyi seçebilir (ör. #serbest, #karsilastir,acik, #anlatim,matris) ---
+  // --- başlangıç: adresin #kısmı modu, temayı ve sekmeyi seçebilir (ör. #serbest, #anlatim,acik, #serbest,matris) ---
   async function init() {
     const hash = location.hash.slice(1).split(",");
-    let theme = "dark";
-    try { theme = localStorage.getItem("dg-theme") || "dark"; } catch (e) { /* varsayılan koyu */ }
+    let theme = "dark", guard = false;
+    try {
+      theme = localStorage.getItem("dg-theme") || "dark";
+      guard = localStorage.getItem("dg-guard") === "1";
+    } catch (e) { /* varsayılanlar */ }
     if (hash.includes("acik")) theme = "light";
     setTheme(theme);
+    setGuard(guard || hash.includes("koruma"));
     try {
-      const [names, state] = await Promise.all([DG.api.scenarios(), DG.api.state()]);
-      for (const name of names) {
-        const o = document.createElement("option");
-        o.value = o.textContent = name;
-        $("scenario").append(o);
-      }
+      const [stories, state] = await Promise.all([DG.api.stories(), DG.api.state()]);
+      ui.stories = stories.stories;
       ui.state = state;
     } catch (e) {
       return;
     }
-    const mode = ["anlatim", "serbest", "karsilastir"].find(m => hash.includes(m)) || "anlatim";
-    setMode(mode);
+    setMode(hash.includes("serbest") ? "serbest" : "anlatim");
     if (hash.includes("matris")) document.querySelector('.tab[data-tab="matrix"]').click();
   }
   init();

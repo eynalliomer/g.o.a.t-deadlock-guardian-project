@@ -2,7 +2,7 @@
 (function () {
   window.DG = window.DG || {};
   const NS = "http://www.w3.org/2000/svg";
-  const PROCESS_R = 30, RES_W = 84, RES_H = 58;
+  const PROCESS_R = 30, RES_W = 84, RES_H = 58, MIN_GAP = 110;
   const PALETTE = ["#4C9AFF", "#A78BFA", "#2DD4BF", "#F472B6", "#60A5FA", "#C084FC", "#22D3EE", "#E879F9"];
   const TAGS = {deadlock: "DEADLOCK", waiting: "BEKLİYOR", free: "SERBEST", terminated: "SONLANDI"};
   let uid = 0;
@@ -38,12 +38,13 @@
   class RagView {
     constructor(svg, options = {}) {
       this.svg = svg;
-      this.opts = options;  // {interactive, onRequest(process, resource), onNodeClick(kind, data, event)}
+      this.opts = options;  // {interactive, onRequest(process, resource), onNodeClick(kind, data, event), onDraw()}
       this.uid = ++uid;
       this.nodes = new Map();  // ad → {name, kind, x, y, vx, vy, data, g}
       this.edges = [];
       this.edgeKeys = new Set();
       this.state = null;
+      this.inset = 0;  // soldan kutucuğa ayrılan genişlik
       this.alpha = 1;  // "sıcaklık": 1'de düğümler hızlı yerleşir, 0'a yaklaşınca durulur
       this.drag = null;
       this.colors = {};
@@ -57,7 +58,7 @@
         el("path", {d: "M0,0 L10,5 L0,10 z", class: "m-" + kind}, m);
       }
       this.layers = {};
-      for (const name of ["hulls", "edges", "nodes", "drag"]) this.layers[name] = el("g", {}, svg);
+      for (const name of ["hulls", "link", "edges", "nodes", "drag"]) this.layers[name] = el("g", {}, svg);
 
       this.resize();
       new ResizeObserver(() => this.resize()).observe(svg);
@@ -191,14 +192,36 @@
       for (const n of nodes) {
         const held = this.drag && this.drag.name === n.name && this.drag.moved && !this.drag.linking;
         if (held) { n.vx = n.vy = 0; continue; }  // elle taşınan kaynak imleci izler
-        n.vx += (this.w / 2 - n.x) * 0.003 * a;
+        n.vx += (this.inset + (this.w - this.inset) / 2 - n.x) * 0.003 * a;
         n.vy += (this.h / 2 - n.y) * 0.003 * a;
         n.vy += (n.kind === "process" ? -0.6 : 0.6) * a;  // processler üstte, kaynaklar altta
         n.vx *= 0.82; n.vy *= 0.82;
-        n.x = Math.max(50, Math.min(this.w - 50, n.x + n.vx));
-        n.y = Math.max(50, Math.min(this.h - 70, n.y + n.vy));
+        n.x += n.vx; n.y += n.vy;
+        this.clamp(n);
       }
+      this.separate(nodes);
       this.alpha *= 0.985;
+    }
+
+    // Çarpışma: iki düğüm MIN_GAP'ten fazla yaklaşamaz. Sıcaklıktan bağımsız ve sınırlardan sonra uygulanır:
+    // bağlantısız düğümler ya da sahne kenarına itilen düğümler üst üste binmesin.
+    separate(nodes) {
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const p = nodes[i], q = nodes[j];
+          let dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
+          if (d >= MIN_GAP) continue;
+          if (d < 0.01) { dx = 1; dy = 0.5; d = Math.hypot(dx, dy); }  // tam çakışma: sabit bir yöne ayır
+          const push = (MIN_GAP - d) / 2;
+          p.x -= dx / d * push; p.y -= dy / d * push; q.x += dx / d * push; q.y += dy / d * push;
+        }
+      }
+      for (const n of nodes) this.clamp(n);
+    }
+
+    clamp(n) {
+      n.x = Math.max(this.inset + 50, Math.min(this.w - 50, n.x));
+      n.y = Math.max(50, Math.min(this.h - 70, n.y));
     }
 
     // Okun başladığı/bittiği nokta düğümün kenarında olsun (ok şeklin içine girmesin).
@@ -224,6 +247,37 @@
         if (e.label) { e.label.setAttribute("x", cx); e.label.setAttribute("y", cy - 6); }
       }
       this.drawHulls();
+      if (this.opts.onDraw) this.opts.onDraw();  // düğüme bağlı kutucuklar düğümle birlikte kaysın
+    }
+
+    // Sahnenin solundan bu kadar pikseli kutucuğa bırak: graf kalan alanda yeniden yerleşir.
+    setInset(px) {
+      const r = this.svg.getBoundingClientRect();
+      const inset = Math.min(px * this.w / Math.max(r.width, 1), this.w * 0.55);
+      if (Math.abs(inset - this.inset) < 1) return;
+      // Grafiği sınıra yığmak yerine orantılı olarak yeni alana taşı: yerleşim bozulmaz, yalnızca sıkışır/genişler.
+      const scale = (this.w - inset) / Math.max(this.w - this.inset, 1);
+      for (const n of this.nodes.values()) n.x = inset + (n.x - this.inset) * scale;
+      this.inset = inset;
+      this.alpha = Math.max(this.alpha, 0.6);
+    }
+
+    // Kutucukla düğüm arasındaki çizgi (piksel; null: gizle). Düğümlerin arkasında çizilir, üstlerinden geçmez.
+    drawLink(x1, y1, x2, y2) {
+      const layer = this.layers.link;
+      layer.replaceChildren();
+      if (x1 === null) return;
+      const r = this.svg.getBoundingClientRect(), sx = this.w / Math.max(r.width, 1), sy = this.h / Math.max(r.height, 1);
+      el("line", {x1: x1 * sx, y1: y1 * sy, x2: x2 * sx, y2: y2 * sy, class: "callout-link"}, layer);
+    }
+
+    // Düğümün sahnedeki konumu (SVG'nin sol üst köşesine göre piksel): kutucuklar buna bağlanır.
+    anchor(name) {
+      const n = this.nodes.get(name);
+      if (!n) return null;
+      const r = this.svg.getBoundingClientRect();
+      return {x: n.x * r.width / this.w, y: n.y * r.height / this.h,
+              r: n.kind === "process" ? PROCESS_R : RES_W / 2};
     }
 
     // Çakışma bölgesi: her döngünün (ve deadlock'ta ona takılan processlerin) etrafında yumuşak bir alan.

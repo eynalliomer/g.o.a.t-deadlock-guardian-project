@@ -1,4 +1,4 @@
-// Sunucuyla konuşma: her çağrı yeni durumu döner; hata olursa uyarı baloncuğu gösterip hatayı fırlatır.
+// Sunucuyla konuşma: her çağrı yeni durumu döner; hata olursa hatayı (varsa açıklamasıyla) fırlatır.
 (function () {
   window.DG = window.DG || {};
 
@@ -25,8 +25,10 @@
     }
     const data = await res.json();
     if (!res.ok) {
-      DG.toast(data.error || "Beklenmeyen hata", "error");
-      throw new Error(data.error);
+      const err = new Error(data.error);
+      err.explain = data.explain;  // geçersiz işlem: arayüz bunu düğümün yanında kutucukla gösterir
+      if (!data.explain) DG.toast(data.error || "Beklenmeyen hata", "error");
+      throw err;
     }
     return data;
   }
@@ -42,6 +44,6 @@
     goto: n => call("POST", `/api/goto/${n}`),
     option: i => call("POST", `/api/option/${i}`),
     action: body => call("POST", "/api/action", body),
-    compare: name => call("GET", `/api/compare/${name}`),
+    stories: () => call("GET", "/api/stories"),
   };
 })();
