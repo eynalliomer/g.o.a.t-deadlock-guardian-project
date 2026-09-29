@@ -71,15 +71,20 @@ pip install -r requirements.txt
 python -m src.app      # ardından tarayıcıda http://127.0.0.1:5050
 ```
 
-Üç mod var:
+İki mod var:
 
 | Mod | Ne işe yarar |
 |---|---|
-| **Anlatım** | Bir senaryoyu adım adım ya da ▶ Oynat ile oynatır; "Şimdi ne oldu?" paneli her adımı açıklar. Final demo: `final_demo.json` (varsayılan). |
-| **Serbest** | Sistemle oynamak: bir process'i bir kaynağın üstüne sürükleyince istek yapılır; düğüme tıklayınca menü açılır; + Process / + Kaynak / Otomatik kurtar / Geri al. |
-| **Karşılaştır** | İki sistemi yan yana oynatır: kaynak sıralaması (ters sıra → deadlock, aynı sıra → yok) ve tek / çok örnekli kaynak. |
+| **Anlatım** | Üç hikâyeyi sırayla oynatır (▶ Oynat, bitince sıradaki). Her hikâyenin iki perdesi var: **Perde 1 "Ne oldu?"** (istekler → uyarı → deadlock → kurtarma) ve **Perde 2 "Nasıl önlerdik?"** (aynı sistem, tek fark, deadlock yok). Her adımı grafikteki düğüme bağlı bir kutucuk anlatır; kritik anlarda (UNSAFE, deadlock, kurtarma, perde sonu) oynatma durur ve "Devam ▶" bekler. |
+| **Serbest** | Sistemle oynamak: bir process'i bir kaynağın üstüne sürükleyince istek yapılır; düğüme tıklayınca menü açılır. Olumsuz her sonuç (bekleme, UNSAFE, deadlock, geçersiz işlem) nedenini ve nasıl önleneceğini anlatan bir kutucukla gösterilir. **🛡 Banker's koruması** açıkken güvensiz istekler reddedilir. |
 
-Grafikler her eylemde canlı güncellenir: **Resource Allocation Graph** (çakışan processler kırmızı bir bölgeyle sarılır), **risk nabzı** (bir noktaya tıklayınca o adıma dönülür), **kaynak doluluğu** ve **bekleme matrisi**. Klavye: ← → adım, boşluk oynat/duraklat, Esc menüyü kapatır. Adres kısayolları: `#serbest`, `#karsilastir`, `#anlatim,matris`, sona `,acik` eklenirse açık tema.
+| Hikâye | Perde 1: nasıl kilitleniyor | Perde 2: önleme tekniği |
+|---|---|---|
+| 1. Ters sıra | P1 ve P2 iki kaynağı ters sırayla istiyor | Kaynak sıralaması (herkes önce R1) |
+| 2. Banker's uyarısı | UNSAFE uyarısı dinlenmiyor, P1-P2 kilitleniyor | Banker's koruması güvensiz isteği reddediyor |
+| 3. Üçlü zincir | P1 → P2 → P3 → P1 halkası; düşük öncelikli P3 kurban | Fazladan birim: döngü var ama deadlock yok |
+
+Grafikler her eylemde canlı güncellenir: **Resource Allocation Graph** (çakışan processler kırmızı bir bölgeyle sarılır), **risk nabzı** (bir noktaya tıklayınca o adıma dönülür), **kaynak doluluğu**, **bekleme matrisi** ve alttaki **hikâye şeridi** (her adım bir nokta). Klavye: boşluk Devam / Oynat / Duraklat, → ileri, ← geri, Esc menüyü kapatır. Adres kısayolları: `#serbest`, `#serbest,koruma`, `#anlatim,matris`, sona `,acik` eklenirse açık tema.
 
 JavaScript'siz eski dashboard hâlâ `http://127.0.0.1:5050/pano` adresinde.
 
