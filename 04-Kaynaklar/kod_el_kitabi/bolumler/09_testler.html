@@ -1,0 +1,39 @@
+<h1 id="testler"><span class="bno">Bölüm 8</span>Testler</h1>
+<p class="bolum-giris">Projede her davranış otomatik bir testle sabitlenir. Testler <b>pytest</b> ile yazılır; bir kod değişikliği eski bir davranışı bozarsa, hangi testin neden bozulduğu hemen görünür.</p>
+
+<h2>8.1 Test dosyaları</h2>
+<p>Sayılar, kitap üretilirken pytest'in kendi sayımından alınır (parametreli testlerin her durumu ayrı sayılır):</p>
+<!--SEKIL testler_tablosu-->
+
+<h2>8.2 Bir test nasıl okunur?</h2>
+<p>Banker's korumasının ilk testi (<code>tests/test_guard.py</code>). Her test üç bölümden oluşur: <b>hazırla</b> (final demoyu üç adım oynat), <b>yap</b> (korumayla güvensiz isteği gönder), <b>doğrula</b> (<code>assert</code>: istek reddedildi, başlık doğru, P2 hiçbir şey almadı, R2 hâlâ boş, geçmişe bir adım yazıldı ama senaryo imleci ilerlemedi).</p>
+<div class="komut">def test_koruma_acikken_guvensiz_istek_reddedilir_durum_degismez():
+    sim = _demo(3)
+    step = sim.apply({**UNSAFE, "guard": True})
+    assert step.refused is True and step.decision.status == "UNSAFE"
+    assert step.title == "4. Reddedildi: P2, R2'den 1 birim istiyor (Banker's koruması)"
+    assert sim.processes["P2"].held_resources == {} and sim.resources["R2"].available_instances == 1
+    assert len(sim.history) == 4 and sim.cursor == 3</div>
+<p>Test adları Türkçe ve cümle gibidir: bir test bozulduğunda adı, neyin bozulduğunu söyler.</p>
+
+<h2>8.3 Önce test (TDD)</h2>
+<p>Özelliklerin çoğu "önce test" yöntemiyle eklendi: önce istenen davranışı anlatan test yazıldı ve çalıştırılıp <b>başarısız olduğu</b> görüldü (özellik henüz yok); sonra testi geçirecek en küçük kod yazıldı; en son bütün testler yeniden çalıştırıldı. Banker's koruması bu sırayla eklendi: <code>test_guard.py</code>'nin beş testi önce kırmızı (başarısız) oldu, <code>engine.py</code>'ye koruma eklenince yeşile döndü. 10. haftadaki uç durum testleri ise tersine, bulunan gerçek hataları sabitler: her hata önce onu yakalayan bir testle gösterildi, sonra düzeltildi.</p>
+
+<h2>8.4 Test türleri</h2>
+<table>
+<thead><tr><th>Tür</th><th>Örnek</th><th>Neyi yakalar?</th></tr></thead>
+<tbody>
+<tr><td><b>Birim</b></td><td><code>test_week6_bankers.py</code>: yalnızca sözlüklerle Need ve güvenlik</td><td>Tek bir fonksiyonun yanlış hesabı</td></tr>
+<tr><td><b>Entegrasyon</b></td><td><code>test_week6_integration.py</code>: Banker's + senaryolar</td><td>Parçaların birbirine yanlış bağlanması</td></tr>
+<tr><td><b>Sistem</b></td><td><code>test_week10_system.py</code>, <code>test_stories.py</code>: her senaryo baştan sona</td><td>Uçtan uca yanlış sonuç (ör. hikâyede deadlock çıkmaması)</td></tr>
+<tr><td><b>Uç durum</b></td><td><code>test_week10_edge_cases.py</code>: sıfır birim, toplamdan fazla istek, bekleyen process</td><td>Beklenmeyen girdide çökme ya da tutarsız durum</td></tr>
+<tr><td><b>Web</b></td><td><code>test_canli_app.py</code>: Flask test istemcisiyle HTTP istekleri</td><td>Yanlış durum kodu, hatalı JSON, klasör dışına çıkma</td></tr>
+<tr><td><b>Belge</b></td><td><code>test_kod_el_kitabi.py</code></td><td>Bu kitabın açıklamalarının kodla uyumsuz kalması</td></tr>
+</tbody></table>
+
+<h2>8.5 Çalıştırma</h2>
+<div class="komut">python -m pytest -q                              <span class="y"># hepsi</span>
+python -m pytest tests/test_guard.py -v          <span class="y"># tek dosya, her testin adıyla</span>
+python -m pytest -k "koruma" -q                  <span class="y"># adında "koruma" geçenler</span>
+python -m pytest --cov=src --cov-report=term-missing   <span class="y"># kapsam: test edilmeyen satırlar</span></div>
+<p>10. haftadaki ölçümde kod kapsamı %99'du (<code>02-Tasarim/Test Raporu.md</code>). Tarayıcı tarafındaki JavaScript pytest ile test edilmez; onun yerine Chrome başsız moduyla ekran görüntüleri alınıp incelendi ve Chrome DevTools Protocol ile gerçek tıklama/sürükleme denemeleri yapıldı.</p>

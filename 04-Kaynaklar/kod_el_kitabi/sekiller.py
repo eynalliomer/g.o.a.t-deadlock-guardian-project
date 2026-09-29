@@ -168,18 +168,17 @@ def _bankers_senaryo(sim, process, kaynak):
     adimlar = []
     for i, (ad, w, talep) in enumerate(olaylar, start=1):
         sonra = {r: w[r] + alloc.get(ad, {}).get(r, 0) for r in w}
-        adimlar.append([str(i), f"<b>{ad}</b>", f"Need {_v(talep, kaynaklar)} ≤ Work {_v(w, kaynaklar)}",
-                        f"Work → {_v(sonra, kaynaklar)}"])
+        adimlar.append([str(i), f"<b>{ad}</b>", f"{_v(talep, kaynaklar)} ≤ {_v(w, kaynaklar)}",
+                        _v(sonra, kaynaklar)])
     bitemeyen = [p for p in maximum if p not in {o[0] for o in olaylar}]
     if bitemeyen:
-        adimlar.append(["—", "<b>" + ", ".join(bitemeyen) + "</b>",
-                        "Need ≤ Work sağlanmıyor", "kimse ilerleyemiyor"])
+        adimlar.append(["—", "<b>" + ", ".join(bitemeyen) + "</b>", "hiçbiri sığmıyor", "—"])
     sinif = "safe" if karar.status == "SAFE" else "unsafe"
     return (f'<div class="bk {sinif}"><div class="bk-baslik">{process} → {kaynak} isteği · '
             f'<span class="karar">{karar.status}</span></div>'
             f'<p class="kare-metin">Varsayım sonrası Work (boşta): <code>{_v(work, kaynaklar)}</code> '
             f'<span class="sutun">({" ".join(kaynaklar)})</span></p>{tablo}'
-            + _tablo(["#", "Biten", "Koşul", "Bırakınca"], adimlar, "veri adimlar") + "</div>")
+            + _tablo(["#", "Biten", "Need ≤ Work", "Yeni Work"], adimlar, "veri adimlar") + "</div>")
 
 
 def film_bankers() -> str:
@@ -230,15 +229,15 @@ def git_zaman() -> str:
         etiketler.setdefault(h, []).append(ad)
     kisa = lambda h: h[:7]
     etiketler = {kisa(h): v for h, v in etiketler.items()}
-    hafta11 = _git("rev-list", "hafta-11").split()
-    main = set(_git("rev-list", "main").split())
+    # Haftalık çalışma = hafta-11 etiketine kadarki commit'ler; sonrası iki dalın işi (mesajından ayrılır,
+    # çünkü dallar main'e ileri sarılarak birleştirildiği için geçmişte dal bilgisi kalmaz).
+    haftalik = {h[:7] for h in _git("rev-list", "hafta-11").split()}
     satirlar = []
     for h, tarih, mesaj in commitler:
-        tam = next((x for x in main | set(hafta11) if x.startswith(h)), None)
-        if tam is None:
-            dal = "kod-el-kitabi"
-        elif tam in hafta11:
+        if kisa(h) in haftalik:
             dal = "main"
+        elif mesaj.startswith("Kod el kitabı"):
+            dal = "kod-el-kitabi"
         else:
             dal = "canli-arayuz"
         etiket = "".join(f'<span class="tag">{e(t)}</span>' for t in etiketler.get(kisa(h), []))
@@ -458,3 +457,53 @@ def kitap_kod_bankers() -> str:
           (b, 'return RequestDecision("SAFE" if safe else "UNSAFE", sequence)')]),
     ])
     return guvenlik + istek
+
+
+# ------------------------------------------------------------ örnek JSON'lar
+
+def _json_blok(metin: str) -> str:
+    from pygments import highlight
+    from pygments.formatters import HtmlFormatter
+    from pygments.lexers import JsonLexer
+    satirlar = highlight(metin, JsonLexer(), HtmlFormatter(nowrap=True)).rstrip("\n").split("\n")
+    return '<div class="kod">' + "".join(
+        f'<div class="sl"><span class="no">{i}</span><span class="sk">{s or " "}</span></div>'
+        for i, s in enumerate(satirlar, start=1)) + "</div>"
+
+
+def senaryo_json() -> str:
+    """hikaye2_onleme.json'un başı, dosyadaki biçimiyle (ilk beş olay)."""
+    satirlar = (KOK / "scenarios" / "hikaye2_onleme.json").read_text(encoding="utf-8").splitlines()
+    son = [i for i, s in enumerate(satirlar) if s.strip().startswith('{"action"')][4]
+    return _json_blok("\n".join(satirlar[:son + 1] + ["        …", "    ]", "}"]))
+
+
+def _kisa_json(obj, girinti=0) -> str:
+    """JSON; içinde yalnızca basit değer olan liste/sözlükler tek satırda (kitapta yer kaplamasın)."""
+    import json
+    duz = json.dumps(obj, ensure_ascii=False)
+    if not isinstance(obj, (dict, list)) or len(duz) + girinti <= 96:
+        return duz
+    ic = " " * (girinti + 2)
+    if isinstance(obj, dict):
+        parcalar = [f"{ic}{json.dumps(k, ensure_ascii=False)}: {_kisa_json(v, girinti + 2)}" for k, v in obj.items()]
+        return "{\n" + ",\n".join(parcalar) + "\n" + " " * girinti + "}"
+    return "[\n" + ",\n".join(ic + _kisa_json(v, girinti + 2) for v in obj) + "\n" + " " * girinti + "]"
+
+
+def ornek_json() -> str:
+    """Hikâye 1, 4. adım (deadlock) için /api/state cevabı; uzun listeler kısaltılmış."""
+    import json
+    sim = Simulation.from_file(str(KOK / "scenarios" / "hikaye1_deadlock.json"))
+    for _ in range(4):
+        sim.step()
+    s = serialize(sim, "hikaye1_deadlock.json")
+    s["processes"] = s["processes"][:1]
+    s["resources"] = s["resources"][:1]
+    s["edges"] = s["edges"][:2]
+    s["options"] = s["options"][:2]
+    s["timeline"] = s["timeline"][-1:]
+    s["risk"]["reasons"] = s["risk"]["reasons"][:1]
+    for k in ("description", "story"):
+        s.pop(k)
+    return _json_blok(_kisa_json(s))

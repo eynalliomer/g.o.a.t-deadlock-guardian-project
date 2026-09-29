@@ -1,0 +1,59 @@
+<h1 id="ekler"><span class="bno">Ekler</span>Ekler</h1>
+
+<h2>Ek A · Yardımcı ve eski dosyalar</h2>
+<p>Bu dosyalar haftalık geliştirmenin ara ürünleridir. Hâlâ çalışırlar ve testleri vardır, ama canlı arayüzün parçası değildirler; bu yüzden özet olarak anlatılırlar.</p>
+<table>
+<thead><tr><th>Dosya</th><th>Hafta</th><th>Ne yapar?</th><th>Bugün kim kullanır?</th></tr></thead>
+<tbody>
+<tr><td><code>run_scenario.py</code></td><td>3 → 9</td><td>Konsol aracı: senaryoyu motorla adım adım oynatır; olay günlüğünü, durum tablolarını, Banker's ve deadlock analizini yazar; <code>simulation_view.html</code> önizlemesini üretir.</td><td>Komut satırı (<code>python -m src.run_scenario …</code>)</td></tr>
+<tr><td><code>state_table.py</code></td><td>2</td><td>Process ve kaynak tablolarını konsola hizalı yazar.</td><td><code>run_scenario</code></td></tr>
+<tr><td><code>scenario_loader.py</code></td><td>3 → 9</td><td>Senaryoyu baştan sona çalıştırıp son durumu döner (adım adım görünüm gerekmeyen kullanım için; motoru kullanır).</td><td>Testler</td></tr>
+<tr><td><code>simulation.py</code></td><td>2</td><td>İlk konsol simülasyonu: iki process, bir kaynak; bekleme ve devretme.</td><td>Tarihî örnek</td></tr>
+<tr><td><code>graph_view.py</code></td><td>5</td><td>RAG'i statik SVG olarak çizer: processler üst sırada, kaynaklar alt sırada; döngü okları kırmızı, deadlock'suz döngü turuncu.</td><td>Eski önizleme ve <code>/pano</code></td></tr>
+<tr><td><code>html_view.py</code></td><td>4–7</td><td>Adım adım HTML önizlemesi: process/kaynak kartları, deadlock ve Banker's şeritleri, risk paneli.</td><td><code>run_scenario</code>, <code>/pano</code></td></tr>
+<tr><td><code>dashboard_view.py</code></td><td>9</td><td>JavaScript'siz web dashboard'u: form düğmeleriyle adım, geri al, kurtarma ve elle eylem. <code>describe_event</code> fonksiyonu ("Sıradaki: …" metni) canlı arayüzde de kullanılır.</td><td><code>/pano</code>, <code>api.py</code></td></tr>
+</tbody></table>
+
+<h2>Ek B · Sözlük</h2>
+<table>
+<thead><tr><th>Terim</th><th>Anlamı</th></tr></thead>
+<tbody>
+<tr><td>Process</td><td>Çalışan bir program; bu projede ad, durum ve tuttuğu kaynaklardan oluşan bir nesne.</td></tr>
+<tr><td>Kaynak (resource), birim (instance)</td><td>Process'lerin paylaştığı şey (yazıcı, disk, kilit); bir kaynağın bir ya da birden çok birimi olabilir.</td></tr>
+<tr><td>Deadlock</td><td>Bir process grubunun her üyesinin, gruptaki başka birinin tuttuğunu beklemesi; hiçbiri ilerleyemez.</td></tr>
+<tr><td>RAG</td><td>Resource Allocation Graph: atama (R → P) ve istek (P → R) oklarından oluşan graf.</td></tr>
+<tr><td>Wait-for graph</td><td>Yalnızca processlerden oluşan graf: Pi → Pj, Pi'nin Pj'nin tuttuğu bir kaynağı beklediği anlamına gelir (arayüzdeki bekleme matrisi).</td></tr>
+<tr><td>DFS</td><td>Derinlik öncelikli arama: bir yoldan gidebildiği kadar gider, çıkmaza girince geri döner.</td></tr>
+<tr><td>Work / Finish</td><td>Tespit ve Banker's algoritmalarının tabloları: boştaki kaynaklar ve "bitebildi mi?" işaretleri.</td></tr>
+<tr><td>Max, Allocation, Need</td><td>Banker's tabloları: en fazla istek, şu an tutulan, daha istenebilecek (Need = Max − Allocation).</td></tr>
+<tr><td>Güvenli durum (SAFE)</td><td>Herkesin sırayla bitebileceği en az bir sıranın (güvenli sıra) bulunduğu durum.</td></tr>
+<tr><td>UNSAFE</td><td>Güvenli sıra yok; henüz deadlock değil ama kötü bir istek sırası deadlock'a götürebilir.</td></tr>
+<tr><td>Önleme / kaçınma / tespit</td><td>Deadlock'u tasarımla imkânsız kılmak / her isteği önceden sınamak / oluşmasına izin verip bulmak.</td></tr>
+<tr><td>Sonlandırma / geri alma</td><td>Kurtarma yolları: kurbanı öldürmek / kurbandan bir kaynağı zorla almak (preemption, rollback).</td></tr>
+<tr><td>Starvation</td><td>Bir process'in sürekli sırasının gelmemesi (ör. hep kurban seçilmesi); maliyetteki kurban sayısı terimi bunu önler.</td></tr>
+<tr><td>Event sourcing</td><td>Durumu, başlangıç + uygulanan olaylar listesi olarak tutmak; geri almak yeniden oynatmaktır.</td></tr>
+<tr><td>Deterministik</td><td>Aynı girdiyle her seferinde aynı sonucu veren.</td></tr>
+<tr><td>MVC</td><td>Model (veri ve kurallar) – View (görünüm) – Controller (istekleri yönlendiren) ayrımı.</td></tr>
+<tr><td>JSON</td><td>Sunucu ile tarayıcı arasında taşınan metin tabanlı veri biçimi.</td></tr>
+<tr><td>Kuvvet yerleşimi</td><td>Düğümleri fizik benzetimiyle (itme, yay, sürtünme) yerleştiren çizim yöntemi.</td></tr>
+<tr><td>Dışbükey zarf</td><td>Bir nokta kümesini saran en küçük dışbükey çokgen; arayüzdeki çakışma bölgesi.</td></tr>
+<tr><td>TDD</td><td>Önce test: önce başarısız bir test yaz, sonra onu geçiren kodu.</td></tr>
+</tbody></table>
+
+<h2>Ek C · Dosya dizini</h2>
+<table>
+<thead><tr><th>Dosya</th><th>Anlatıldığı yer</th></tr></thead>
+<tbody>
+<tr><td><code>src/process.py</code>, <code>resource.py</code>, <code>event_log.py</code>, <code>turkish.py</code></td><td>4.1 Veri modeli</td></tr>
+<tr><td><code>src/detection.py</code></td><td>4.2 Tespit (+ film şeridi: DFS)</td></tr>
+<tr><td><code>src/bankers.py</code></td><td>4.3 Kaçınma (+ film şeridi: Banker's)</td></tr>
+<tr><td><code>src/risk.py</code></td><td>4.4 Risk</td></tr>
+<tr><td><code>src/recovery.py</code></td><td>4.5 Kurtarma (+ film şeridi: maliyet)</td></tr>
+<tr><td><code>src/engine.py</code>, <code>explain.py</code></td><td>4.6 Motor, 4.7 Açıklama motoru</td></tr>
+<tr><td><code>scenarios/*.json</code></td><td>5 Senaryo dosyaları</td></tr>
+<tr><td><code>src/app.py</code>, <code>api.py</code></td><td>6 Web sunucusu</td></tr>
+<tr><td><code>src/static/canli/*</code></td><td>7 Tarayıcı</td></tr>
+<tr><td><code>tests/*</code></td><td>8 Testler</td></tr>
+<tr><td><code>run_scenario</code>, <code>state_table</code>, <code>scenario_loader</code>, <code>simulation</code>, <code>graph_view</code>, <code>html_view</code>, <code>dashboard_view</code></td><td>Ek A</td></tr>
+<tr><td><code>04-Kaynaklar/kod_el_kitabi/*</code></td><td>2.6 (bu kitabın üreticisi)</td></tr>
+</tbody></table>

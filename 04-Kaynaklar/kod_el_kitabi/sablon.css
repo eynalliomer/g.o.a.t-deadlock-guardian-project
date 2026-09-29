@@ -13,7 +13,6 @@
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { margin: 0; font: 10pt/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #1d2733; }
-.gizli { font-size: 1px; color: transparent; letter-spacing: -1px; position: absolute; }  /* içindekiler için sayfa işareti */
 code { font: 8.6pt Menlo, "SF Mono", Consolas, monospace; background: var(--zemin); padding: 0 3px; border-radius: 3px; }
 b { color: #0f2238; }
 a { color: inherit; text-decoration: none; }
@@ -37,6 +36,7 @@ h1 { break-before: page; font-size: 24pt; color: var(--lacivert); margin: 0 0 3m
   border-bottom: 3px solid var(--turuncu); line-height: 1.15; }
 h1 .bno { display: block; font-size: 10pt; letter-spacing: 3px; color: var(--turuncu); text-transform: uppercase;
   margin-bottom: 2mm; }
+h1 .bno::before { content: attr(data-bno); }
 .bolum-giris { font-size: 11pt; color: var(--gri); margin: 0 0 6mm; }
 h2 { font-size: 15pt; color: var(--lacivert); margin: 8mm 0 3mm; break-after: avoid; }
 h3 { font-size: 11.5pt; color: var(--lacivert); margin: 5mm 0 2mm; break-after: avoid; }
@@ -45,6 +45,7 @@ h1 + h2 { margin-top: 2mm; }
 /* ---------- içindekiler ---------- */
 .icindekiler a { display: flex; align-items: baseline; gap: 4px; padding: 1.2pt 0; }
 .icindekiler .t1 { font-weight: 700; color: var(--lacivert); margin-top: 5pt; font-size: 10.5pt; }
+.icindekiler .td { padding-left: 26pt; font: 8.4pt Menlo, monospace; color: #5b6b80; }
 .icindekiler .t2 { padding-left: 14pt; font-size: 9.2pt; color: #33414f; }
 .icindekiler .nokta { flex: 1; border-bottom: 1px dotted #b8c4d0; transform: translateY(-3px); }
 .icindekiler .sn { min-width: 18pt; text-align: right; font-variant-numeric: tabular-nums; }
@@ -91,6 +92,7 @@ td { padding: 1.4mm 2mm; border-bottom: 1px solid var(--cizgi); vertical-align: 
 tr { break-inside: avoid; }
 tbody tr:nth-child(even) td { background: #f7f9fb; }
 table.veri td:nth-child(n+2) { font-family: Menlo, monospace; font-size: 8.3pt; }
+.adimlar td { white-space: nowrap; }
 
 /* ---------- film şeritleri ---------- */
 .film { border: 2px solid var(--lacivert); border-radius: 8px; padding: 3mm; margin: 4mm 0; break-inside: avoid;
@@ -155,7 +157,8 @@ figure.mini figcaption { font-size: 8pt; color: var(--gri); }
 .yolculuk { counter-reset: durak; margin: 2mm 0 4mm; }
 .durak { display: grid; grid-template-columns: 9mm 1fr; gap: 0 2mm; break-inside: avoid; position: relative; }
 .durak::before { counter-increment: durak; content: counter(durak); width: 7mm; height: 7mm; border-radius: 50%;
-  background: var(--dc, var(--lacivert)); color: #fff; font: 700 9pt/7mm Helvetica; text-align: center; margin-top: 1mm; }
+  background: var(--dc, var(--lacivert)); color: #fff; font: 700 8pt/7mm Helvetica; text-align: center; margin-top: 1mm;
+  letter-spacing: -.5px; position: relative; z-index: 1; }
 .durak > div { border-left: 2px solid var(--cizgi); padding: 1mm 0 2.5mm 3mm; margin-left: -6.5mm; padding-left: 8mm; }
 .durak .yer { font: 8pt Menlo, monospace; color: var(--dc, var(--lacivert)); font-weight: 700; }
 .durak.k-tarayici { --dc: var(--k-tarayici); } .durak.k-web { --dc: var(--k-web); }

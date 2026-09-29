@@ -1,0 +1,96 @@
+<h1 id="tarayici"><span class="bno">Bölüm 7</span>Tarayıcı: canlı arayüz</h1>
+<p class="bolum-giris"><code>src/static/canli/</code> altındaki dosyalar tarayıcıda çalışır. Hiçbir kütüphane, paketleyici ya da derleme adımı yoktur: <code>index.html</code> beş JavaScript dosyasını sırayla yükler. Her dosya kendi parçasını <code>DG</code> adlı ortak nesneye ekler (<code>DG.api</code>, <code>DG.RagView</code>, <code>DG.charts</code>, <code>DG.Callouts</code>); en son yüklenen <code>ui.js</code> hepsini birleştirir.</p>
+<table>
+<thead><tr><th>Dosya</th><th>Görevi</th><th>Bu kitapta</th></tr></thead>
+<tbody>
+<tr><td><code>index.html</code></td><td>Sayfa iskeleti: üst çubuk, sahne (SVG + kutucuk katmanı), yan sütun, alt çubuk</td><td>özet</td></tr>
+<tr><td><code>api.js</code></td><td>Sunucuyla konuşma</td><td>tamamı</td></tr>
+<tr><td><code>graph.js</code></td><td>Canlı RAG: kuvvet yerleşimi, oklar, çakışma bölgesi, sürükle-bırak</td><td>önemli fonksiyonlar</td></tr>
+<tr><td><code>charts.js</code></td><td>Risk nabzı, kaynak doluluğu, bekleme matrisi</td><td>fonksiyon düzeyi</td></tr>
+<tr><td><code>callout.js</code></td><td>Açıklama kutucukları</td><td>tamamı</td></tr>
+<tr><td><code>ui.js</code></td><td>Modlar, oynatma temposu, kutucuk seçimi, şerit, menüler</td><td>ilk yarısı satır satır</td></tr>
+<tr><td><code>canli.css</code></td><td>İki tema, bütün görünüm</td><td>özet (7.6)</td></tr>
+</tbody></table>
+
+<h2>7.1 Sunucuyla konuşma</h2>
+<!--DOSYA src/static/canli/api.js-->
+
+<h2>7.2 Canlı graf</h2>
+<p>Graf, düğümlerin yerini fizik benzetimiyle bulur. Üç kuvvet ve sürtünme her karede birlikte uygulanır; "sıcaklık" (<code>alpha</code>) her karede azalır ve graf durulur. Yeni durum geldiğinde sıcaklık yeniden 1 olur.</p>
+<div class="sema"><svg viewBox="0 0 720 150" font-family="Helvetica, Arial" font-size="11.5">
+  <defs><marker id="kv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#d9661f"/></marker></defs>
+  <g stroke="#1b3a5c" stroke-width="2" fill="#fff">
+    <circle cx="70" cy="70" r="20"/><circle cx="150" cy="70" r="20"/>
+    <circle cx="300" cy="50" r="20"/><rect x="380" y="78" width="44" height="32" rx="5" fill="#fbefd9" stroke="#b9770e"/>
+    <circle cx="580" cy="40" r="20"/><rect x="600" y="96" width="44" height="32" rx="5" fill="#fbefd9" stroke="#b9770e"/>
+  </g>
+  <g stroke="#d9661f" stroke-width="2.4" fill="none">
+    <path d="M48,70 H18" marker-end="url(#kv)"/><path d="M172,70 H202" marker-end="url(#kv)"/>
+    <path d="M318,58 Q350,56 380,86" stroke="#1b3a5c" stroke-width="1.6" stroke-dasharray="none"/>
+    <path d="M318,40 L338,34" marker-end="url(#kv)"/><path d="M382,100 L360,108" marker-end="url(#kv)"/>
+    <path d="M580,62 V84" stroke-dasharray="3 3" marker-end="url(#kv)"/><path d="M580,18 V4" marker-end="url(#kv)"/>
+    <path d="M622,94 V76" stroke-dasharray="3 3" marker-end="url(#kv)"/><path d="M622,130 V146" marker-end="url(#kv)"/>
+  </g>
+  <g fill="#1d2733">
+    <text x="30" y="118" font-weight="700">1 · İtme</text><text x="30" y="134" fill="#5b6b80">her çift: 16000 / d²</text>
+    <text x="276" y="118" font-weight="700">2 · Yay (her ok)</text><text x="276" y="134" fill="#5b6b80">(d − 210) × 0,02</text>
+    <text x="470" y="60" font-weight="700">3 · Merkez + katman</text><text x="470" y="76" fill="#5b6b80">merkeze hafif çekim;</text><text x="470" y="90" fill="#5b6b80">process yukarı (↑),</text><text x="470" y="104" fill="#5b6b80">kaynak aşağı (↓)</text>
+  </g>
+</svg></div>
+<!--DOSYA src/static/canli/graph.js-->
+
+<h2>7.3 Yan grafikler</h2>
+<!--DOSYA src/static/canli/charts.js-->
+
+<h2>7.4 Kutucuklar</h2>
+<div class="ikili">
+  <div><img class="ekran" src="gorseller/05_unsafe.png"><p class="ekran-alt">UNSAFE kartı: kim bitemez, neyi eksik; renkli çipler</p></div>
+  <div><img class="ekran" src="gorseller/06_red.png"><p class="ekran-alt">Banker's koruması: istek reddedildi (Hikâye 2, Perde 2)</p></div>
+</div>
+<!--DOSYA src/static/canli/callout.js-->
+
+<h2>7.5 Arayüzün beyni: oynatma ve kutucuk seçimi</h2>
+<p>Anlatım modunun davranışı küçük bir durum makinesidir. "Kart bekliyor" durumunu belirleyen tek şey sunucudan gelen açıklamadaki <code>pause</code> bayrağıdır; tarayıcı hangi adımın kritik olduğunu kendisi bilmez.</p>
+<div class="sema"><svg viewBox="0 0 720 222" font-family="Helvetica, Arial" font-size="11.5">
+  <defs><marker id="dm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#1b3a5c"/></marker></defs>
+  <g stroke-width="2">
+    <rect x="10" y="70" width="120" height="50" rx="25" fill="#fdf1e7" stroke="#d9661f"/>
+    <rect x="200" y="70" width="140" height="50" rx="25" fill="#eaf1f9" stroke="#2e6da4"/>
+    <rect x="420" y="10" width="140" height="50" rx="25" fill="#fbecea" stroke="#c0392b"/>
+    <rect x="420" y="130" width="140" height="50" rx="25" fill="#f4f6f9" stroke="#8a97a8"/>
+    <rect x="600" y="70" width="112" height="50" rx="25" fill="#eaf4ee" stroke="#2e7d4f"/>
+  </g>
+  <g text-anchor="middle" fill="#1d2733" font-weight="700">
+    <text x="70" y="92">Giriş kartı</text><text x="270" y="92">Oynatılıyor</text>
+    <text x="490" y="32">Kart bekliyor</text><text x="490" y="152">Duraklatıldı</text><text x="656" y="92">Perde sonu</text>
+  </g>
+  <g text-anchor="middle" fill="#5b6b80" font-size="10">
+    <text x="70" y="108">adım yok</text><text x="270" y="108">4 sn'de bir step()</text>
+    <text x="490" y="48">explain.pause</text><text x="490" y="168">playing = false</text><text x="656" y="108">lesson</text>
+  </g>
+  <g stroke="#1b3a5c" stroke-width="1.6" fill="none">
+    <path d="M130,95 H198" marker-end="url(#dm)"/>
+    <path d="M320,70 Q360,30 418,32" marker-end="url(#dm)"/><path d="M420,48 Q370,66 336,78" marker-end="url(#dm)"/>
+    <path d="M300,120 Q340,160 418,156" marker-end="url(#dm)"/><path d="M420,142 Q360,128 330,118" marker-end="url(#dm)"/>
+    <path d="M340,95 H598" marker-end="url(#dm)"/>
+    <path d="M656,120 Q656,198 360,198 Q70,198 70,122" marker-end="url(#dm)"/>
+  </g>
+  <g fill="#1d2733" font-size="10.5">
+    <text x="140" y="88">▶ Oynat</text><text x="300" y="44" text-anchor="end">kritik adım</text><text x="392" y="80">Devam ▶</text>
+    <text x="300" y="150" text-anchor="end">⏸ Duraklat</text><text x="392" y="120">▶ Oynat</text><text x="470" y="90" text-anchor="middle">sıradaki olay yok</text>
+    <text x="360" y="214" text-anchor="middle" fill="#5b6b80">Devam ▶: sonraki perde ya da sıradaki hikâye yüklenir</text>
+  </g>
+</svg></div>
+<!--DOSYA src/static/canli/ui.js-->
+
+<h2>7.6 Görünüm (CSS) özeti</h2>
+<ul>
+<li><b>İki tema, tek kural kümesi:</b> bütün renkler <code>:root</code>'ta değişken (<code>--bg</code>, <code>--red</code>, <code>--accent</code> …) olarak tanımlıdır; açık tema yalnızca bu değişkenleri yeniden tanımlar. Tema düğmesi <code>&lt;html data-theme="light"&gt;</code> özniteliğini değiştirir ve tercih tarayıcıda hatırlanır.</li>
+<li><b>Risk renkleri:</b> <code>.lv-LOW</code> … <code>.lv-CRITICAL</code> sınıfları tek bir <code>--lv</code> değişkenini ayarlar; rozet, nabız noktası ve şerit aynı sınıfla boyanır.</li>
+<li><b>Kutucuk türleri:</b> <code>.k-deadlock</code>, <code>.k-unsafe</code> … sınıfları <code>--k</code> rengini ayarlar; kenar, ikon, ok ve geri sayım çizgisi bu rengi kullanır.</li>
+<li><b>Animasyonlar:</b> istek oklarında "yürüyen karınca" (<code>stroke-dashoffset</code>), deadlock düğümlerinde nabız, kutucuk belirmesi. İşletim sisteminde "hareketi azalt" açıksa <code>@media (prefers-reduced-motion: reduce)</code> bütün animasyonları kapatır ve geri sayım çizgisini gizler; her şey görünür kalır.</li>
+</ul>
+<div class="ikili">
+  <div><img class="ekran" src="gorseller/07_dongu_deadlock_yok.png"><p class="ekran-alt">Turuncu bölge: döngü var, deadlock yok (Hikâye 3, Perde 2)</p></div>
+  <div><img class="ekran" src="gorseller/08_serbest_acik.png"><p class="ekran-alt">Açık tema, serbest mod, Banker's koruması açık</p></div>
+</div>

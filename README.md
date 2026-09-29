@@ -53,6 +53,7 @@ Notlar [Obsidian](https://obsidian.md) ile yazılır; klasör aynı zamanda bir 
 - [11 haftalık plan](00-Genel/11%20Haftalık%20Plan.md) · [PDF](04-Kaynaklar/Deadlock_Guardian_11_Haftalik_Plan.pdf)
 - [El kitabı: 11 haftanın bilgi havuzu](04-Kaynaklar/Deadlock_Guardian_El_Kitabi.pdf)
 - [**Final proje raporu (PDF)**](04-Kaynaklar/Deadlock_Guardian_Final_Rapor.pdf)
+- [**Kod el kitabı (PDF)**](04-Kaynaklar/Deadlock_Guardian_Kod_El_Kitabi.pdf): bitmiş kodun dosya dosya, çekirdekte satır satır anlatımı; mimari, algoritma film şeritleri, testler ve Git akışı. Yeniden üretmek: `python 04-Kaynaklar/kod_el_kitabi/uret.py`
 - [Test raporu](02-Tasarim/Test%20Raporu.md)
 
 ## Çalıştırma

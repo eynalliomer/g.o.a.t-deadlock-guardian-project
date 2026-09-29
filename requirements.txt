@@ -3,3 +3,5 @@ pytest
 reportlab  # yalnızca 04-Kaynaklar'daki PDF betikleri için
 flask>=3.1  # hafta 9: web arayüzü (python -m src.app)
 pytest-cov  # hafta 10: kod kapsamı ölçümü (python -m pytest --cov=src)
+pygments  # yalnızca 04-Kaynaklar/kod_el_kitabi: kod renklendirme
+pypdfium2  # yalnızca 04-Kaynaklar/kod_el_kitabi: PDF yer imlerinden sayfa numarası

@@ -224,10 +224,16 @@ def dosya_bolumu(kaynak: str) -> str:
            f'<span class="etiket">{toplam} satır · {kapsam}</span></h2>']
     if a.giris.strip():
         out.append(f'<div class="kutu amac"><div class="kutu-baslik">Bu dosya ne yapar?</div>{md(a.giris)}</div>')
+    kaynak_satirlari = (KOK / kaynak).read_text(encoding="utf-8").splitlines()
+
+    def atlandi(bas, son):  # yalnızca boş satırlar atlanıyorsa işaret koyma
+        if any(s.strip() for s in kaynak_satirlari[bas - 1:son]):
+            out.append(f'<div class="atlandi">⋯ satır {bas}–{son} bu kitapta gösterilmiyor</div>')
+
     onceki = 0
     for i, b in enumerate(a.bloklar, start=1):
         if not cekirdek and b.bas > onceki + 1:
-            out.append(f'<div class="atlandi">⋯ satır {onceki + 1}–{b.bas - 1} bu kitapta gösterilmiyor</div>')
+            atlandi(onceki + 1, b.bas - 1)
         kod = "".join(f'<div class="sl"><span class="no">{n}</span><span class="sk">{satirlar[n - 1] or " "}</span></div>'
                       for n in range(b.bas, b.son + 1))
         baslik = f'<span class="blok-baslik">{satir_ici(b.baslik)}</span>' if b.baslik else ""
@@ -235,7 +241,7 @@ def dosya_bolumu(kaynak: str) -> str:
                    f'<div class="not"><span class="isaret">{i}</span>{baslik}{md(b.metin)}</div></div>')
         onceki = b.son
     if not cekirdek and onceki < toplam:
-        out.append(f'<div class="atlandi">⋯ satır {onceki + 1}–{toplam} bu kitapta gösterilmiyor</div>')
+        atlandi(onceki + 1, toplam)
     for tur, baslik, metin in a.kutular:
         alt = f'<div class="kutu-alt">{satir_ici(baslik)}</div>' if baslik else ""
         out.append(f'<div class="kutu {tur}"><div class="kutu-baslik">{KUTU_ADI[tur]}</div>{alt}{md(metin)}</div>')
@@ -244,7 +250,7 @@ def dosya_bolumu(kaynak: str) -> str:
 
 
 def birlestir(sayfalar=None) -> str:
-    """Bölümleri birleştirir, yer tutucuları doldurur, başlıklara kimlik ve gizli sayfa işareti koyar."""
+    """Bölümleri birleştirir, yer tutucuları doldurur, başlıklara kimlik verir. Dönen: (HTML, içindekiler başlıkları)."""
     import sekiller
     parcalar = [p.read_text(encoding="utf-8") for p in sorted((KITAP / "bolumler").glob("*.html"))]
     govde = "\n".join(parcalar)
@@ -258,34 +264,36 @@ def birlestir(sayfalar=None) -> str:
         '<p class="hazirlayanlar"><b>Hazırlayanlar:</b> ' + html.escape(", ".join(HAZIRLAYANLAR)) + "</p>")
         if HAZIRLAYANLAR else "")
 
-    basliklar, sayac = [], iter(range(10 ** 6))
+    basliklar = []  # [(seviye, kimlik, içindekiler metni, ham metin)]
 
     def isaretle(m):
         seviye, attrs, metin = m[1], m[2] or "", m[3]
-        n = next(sayac)  # her başlığın kendi işareti (içindekilere girmeyenler dahil)
         if 'id="' not in attrs:
-            attrs += f' id="b{n}"'
+            attrs += f' id="b{len(basliklar)}-{seviye}"'
         bid = re.search(r'id="([^"]+)"', attrs)[1]
         # İçindekiler metni: bölüm etiketi ("Bölüm 4") numara olur, dosya başlığındaki satır sayısı atılır.
         bno = re.search(r'<span class="bno">Bölüm (\w+)</span>', metin)
-        duz = re.sub(r'<span class="(bno|etiket)">.*?</span>', "", metin)
-        duz = (f"{bno[1]}. " if bno else "") + re.sub(r"<[^>]+>", "", duz).strip()
+        ham = re.sub(r"<[^>]+>", "", re.sub(r'<span class="(bno|etiket)">.*?</span>', "", metin)).strip()
+        duz = (f"{bno[1]}. " if bno else "") + ham
         if "noToc" not in attrs:
-            basliklar.append((seviye, bid, duz, n))
-        return f'<h{seviye}{attrs}><span class="gizli">§§{n}§§</span>{metin}</h{seviye}>'
+            basliklar.append(("d" if "dosya-baslik" in attrs else seviye, bid, duz, ham))
+        return f'<h{seviye}{attrs}>{metin}</h{seviye}>'
     govde = re.sub(r"<h([12])((?: [^>]*)?)>(.*?)</h\1>", isaretle, govde, flags=re.S)
 
+    # Bölüm etiketi CSS ile çizilir (::before): PDF yer imi adına karışmasın ("BÖLÜM 4BÖLÜM 4Çekirdek…" olmasın).
+    govde = re.sub(r'<span class="bno">(.*?)</span>', lambda m: f'<span class="bno" data-bno="{m[1]}"></span>', govde)
     toc = ['<nav class="icindekiler">']
-    for seviye, bid, duz, n in basliklar:
-        sayfa = (sayfalar or {}).get(n, "")
+    for i, (seviye, bid, duz, _) in enumerate(basliklar):
+        sayfa = (sayfalar or {}).get(i, "")
         toc.append(f'<a class="t{seviye}" href="#{bid}"><span>{html.escape(duz)}</span>'
                    f'<span class="nokta"></span><span class="sn">{sayfa}</span></a>')
     toc.append("</nav>")
     govde = govde.replace("<!--ICINDEKILER-->", "\n".join(toc))
     from pygments.formatters import HtmlFormatter
     css = (KITAP / "sablon.css").read_text(encoding="utf-8") + HtmlFormatter(style="friendly").get_style_defs(".sk")
-    return (f'<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Deadlock Guardian · Kod El Kitabı'
-            f'</title><style>{css}</style></head><body>{govde}</body></html>')
+    sayfa_html = (f'<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Deadlock Guardian · Kod El Kitabı'
+                  f'</title><style>{css}</style></head><body>{govde}</body></html>')
+    return sayfa_html, [ham for _, _, _, ham in basliklar]
 
 
 def _bas(html_metni: str, hedef: Path):
@@ -300,16 +308,24 @@ def _bas(html_metni: str, hedef: Path):
                        check=True, capture_output=True, timeout=180)
 
 
-def sayfa_isaretleri(pdf: Path) -> dict:
-    """Başlık işareti → sayfa numarası. Chrome başlıklardan PDF yer imi ağacı (outline) üretir;
-    her yer iminin adında §§n§§ işareti ve hedef sayfası vardır."""
+def _sade(metin: str) -> str:
+    return re.sub(r"\W+", "", metin).casefold()
+
+
+def sayfa_numaralari(pdf: Path, basliklar: list) -> dict:
+    """İçindekiler başlığı sırası → sayfa numarası.
+
+    Chrome başlıklardan PDF yer imi ağacı (outline) üretir; yer imleri de başlıklar da belge sırasındadır.
+    Yer imleri sırayla gezilir ve her biri sıradaki başlığın metnini içeriyorsa o başlığın sayfası olur
+    (içindekilere girmeyen başlıklar atlanır)."""
     import pypdfium2 as pdfium
-    belge, bulunan = pdfium.PdfDocument(str(pdf)), {}
+    belge, bulunan, i = pdfium.PdfDocument(str(pdf)), {}, 0
     try:
-        for yer_imi in belge.get_toc(max_depth=4):
-            m, hedef = re.search(r"§§(\d+)§§", yer_imi.get_title()), yer_imi.get_dest()
-            if m and hedef is not None:
-                bulunan.setdefault(int(m[1]), hedef.get_index() + 1)
+        for yer_imi in belge.get_toc(max_depth=6):
+            hedef = yer_imi.get_dest()
+            if i < len(basliklar) and hedef is not None and _sade(basliklar[i]) in _sade(yer_imi.get_title()):
+                bulunan[i] = hedef.get_index() + 1
+                i += 1
     finally:
         belge.close()
     return bulunan
@@ -317,12 +333,15 @@ def sayfa_isaretleri(pdf: Path) -> dict:
 
 def pdf(hedef: Path = CIKTI) -> Path:
     """İki geçiş: önce basıp başlıkların sayfalarını bul, sonra içindekiler numaralarıyla yeniden bas."""
-    _bas(birlestir(), hedef)
-    sayfalar = sayfa_isaretleri(hedef)
-    _bas(birlestir(sayfalar), hedef)
-    son = sayfa_isaretleri(hedef)
+    sayfa, basliklar = birlestir()
+    _bas(sayfa, hedef)
+    sayfalar = sayfa_numaralari(hedef, basliklar)
+    if len(sayfalar) != len(basliklar):
+        raise RuntimeError(f"İçindekiler: {len(basliklar)} başlıktan {len(sayfalar)} tanesinin sayfası bulunabildi")
+    _bas(birlestir(sayfalar)[0], hedef)
+    son = sayfa_numaralari(hedef, basliklar)
     if son != sayfalar:  # numaralar sayfa akışını değiştirdiyse bir tur daha
-        _bas(birlestir(son), hedef)
+        _bas(birlestir(son)[0], hedef)
     return hedef
 
 

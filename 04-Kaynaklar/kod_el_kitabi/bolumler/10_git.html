@@ -1,0 +1,47 @@
+<h1 id="git"><span class="bno">Bölüm 9</span>Git ve GitHub</h1>
+<p class="bolum-giris">Projenin bütün geçmişi Git ile tutuldu ve her hafta GitHub'a gönderildi. Bu bölüm kavramları, kullandığımız komutları ve gerçek geçmişimizi anlatır.</p>
+
+<h2>9.1 Kavramlar</h2>
+<table>
+<thead><tr><th>Kavram</th><th>Anlamı</th><th>Bizde</th></tr></thead>
+<tbody>
+<tr><td><b>Depo</b> (repository)</td><td>Proje klasörü + bütün geçmişi (gizli <code>.git/</code> klasöründe)</td><td>Proje klasörünün kendisi</td></tr>
+<tr><td><b>Commit</b></td><td>Dosyaların belirli bir andaki fotoğrafı + açıklama mesajı + yazar + tarih. Her commit'in kısa bir kimliği (hash) vardır: <code>3e5f491</code></td><td>Aşağıdaki zaman çizelgesindeki her satır</td></tr>
+<tr><td><b>Dal</b> (branch)</td><td>Commit'lerin ayrı bir çizgisi; ana çizgiyi bozmadan deneme yapmayı sağlar</td><td><code>main</code>, <code>canli-arayuz</code>, <code>kod-el-kitabi</code></td></tr>
+<tr><td><b>Etiket</b> (tag)</td><td>Önemli bir commit'e kalıcı ad</td><td><code>hafta-01</code> … <code>hafta-11</code>: her haftanın teslim anı</td></tr>
+<tr><td><b>Uzak depo</b> (remote)</td><td>Deponun sunucudaki kopyası; varsayılan adı <code>origin</code></td><td>github.com/eynalliomer/g.o.a.t-deadlock-guardian-project</td></tr>
+<tr><td><b>Push / pull</b></td><td>Yerel commit'leri uzak depoya gönder / uzaktakileri al</td><td>Her hafta sonunda push</td></tr>
+<tr><td><b>.gitignore</b></td><td>Git'in hiç takip etmeyeceği dosyalar</td><td><code>.venv/</code>, <code>__pycache__/</code>, <code>.coverage</code>, Obsidian'ın kişisel pencere dosyaları, <code>.DS_Store</code></td></tr>
+</tbody></table>
+
+<h2>9.2 Kullandığımız komutlar</h2>
+<table>
+<thead><tr><th>Komut</th><th>Ne yapar?</th></tr></thead>
+<tbody>
+<tr><td><code>git status</code></td><td>Hangi dosyalar değişti, hangileri commit'e hazır? (Her adımdan önce ilk bakılan yer.)</td></tr>
+<tr><td><code>git diff</code></td><td>Değişikliklerin satır satır farkı.</td></tr>
+<tr><td><code>git add &lt;dosya&gt;</code></td><td>Değişikliği bir sonraki commit'e ekler ("sahneye koyar"). Yalnızca eklenenler commit'e girer.</td></tr>
+<tr><td><code>git commit -m "Hafta 6: ..."</code></td><td>Eklenenlerden yerel bir commit oluşturur. Henüz GitHub'da yoktur.</td></tr>
+<tr><td><code>git log --oneline</code></td><td>Geçmişi kısa listeler: kimlik + mesaj.</td></tr>
+<tr><td><code>git tag -a hafta-06 -m "..."</code></td><td>Açıklamalı etiket: haftanın teslim commit'ini işaretler.</td></tr>
+<tr><td><code>git push origin main</code></td><td>Yerel <code>main</code>'deki yeni commit'leri GitHub'a gönderir.</td></tr>
+<tr><td><code>git push origin --tags</code></td><td>Etiketleri de gönderir (push etiketleri kendiliğinden göndermez).</td></tr>
+<tr><td><code>git checkout -b canli-arayuz</code></td><td>Yeni bir dal açar ve ona geçer.</td></tr>
+<tr><td><code>git checkout main</code></td><td>Başka bir dala geçer; klasördeki dosyalar o dalın hâline döner.</td></tr>
+<tr><td><code>git merge --ff-only canli-arayuz</code></td><td>Dalı <code>main</code>'e birleştirir. <code>--ff-only</code>: yalnızca "ileri sarma" mümkünse (main'de o arada yeni commit yoksa) birleştir; böylece birleştirme commit'i oluşmaz, geçmiş düz bir çizgi kalır.</td></tr>
+</tbody></table>
+
+<h2>9.3 Haftalık iş akışımız</h2>
+<ol>
+<li>Haftanın işi küçük adımlarla yapıldı; her anlamlı adım bir commit oldu (ör. "Hafta 4: RAG kurulumu ve DFS ile döngü tespiti").</li>
+<li>Hafta bitince notlar, günlük, README ve plan güncellendi ("Hafta 4 tamamlandı: …" commit'i).</li>
+<li>Bütün testler çalıştırıldı; yalnızca hepsi geçiyorsa devam edildi.</li>
+<li>Teslim commit'i <code>hafta-XX</code> etiketiyle işaretlendi.</li>
+<li><code>git push origin main</code> ve <code>git push origin --tags</code> ile GitHub'a gönderildi. Depo herkese açık olduğu için gönderme her zaman bilinçli, onaylı bir adımdı.</li>
+</ol>
+<p>Commit mesajları Türkçedir ve "ne değişti"yi değil "ne kazanıldı"yı anlatır. Proje bittikten sonraki büyük işler (canlı arayüz, bu kitap) ayrı dallarda yapıldı: <code>main</code> her zaman çalışan, teslim edilmiş sürüm olarak kaldı; dal bitip testleri geçince <code>main</code>'e birleştirildi.</p>
+<div class="kutu neden"><div class="kutu-baslik">Neden böyle yaptık?</div><div class="kutu-alt">Etiketler ve dallar</div><p>Etiketler sayesinde "5. haftada sistem neye benziyordu?" sorusunun cevabı tek komuttur: <code>git checkout hafta-05</code>. Dallar sayesinde canlı arayüz gibi büyük ve deneysel bir iş, haftalık teslimleri hiç riske atmadan yapılabildi.</p></div>
+
+<h2>9.4 Zaman çizelgesi</h2>
+<p><code>git log</code>'dan otomatik üretilir. Soldaki renk commit'in hangi çalışmaya ait olduğunu, yeşil rozetler haftalık etiketleri gösterir.</p>
+<!--SEKIL git_zaman-->

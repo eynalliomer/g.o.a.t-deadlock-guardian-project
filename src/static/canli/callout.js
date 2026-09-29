@@ -39,8 +39,9 @@
     constructor(layer, rag) {
       this.layer = layer;
       this.rag = rag;
-      this.box = null;
-      this.target = null;
+      this.box = null;  // şu an gösterilen kutucuk
+      this.target = null;  // bağlı olduğu düğümün adı
+      this.docked = false;  // sol sütunda mı (graf sağa kaydırıldı mı)
     }
 
     clear() {

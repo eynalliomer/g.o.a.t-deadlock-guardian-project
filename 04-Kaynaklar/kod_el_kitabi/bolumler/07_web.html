@@ -1,0 +1,33 @@
+<h1 id="web"><span class="bno">Bölüm 6</span>Web sunucusu</h1>
+<p class="bolum-giris">Tarayıcı ile motor arasındaki köprü: Flask HTTP isteklerini alır, motoru çağırır ve sonucu JSON'a çevirip geri gönderir. Bu katmanda hiçbir algoritma çalışmaz.</p>
+
+<h2>6.1 Uç noktalar</h2>
+<table>
+<thead><tr><th>Adres</th><th>Ne yapar?</th><th>Motor</th></tr></thead>
+<tbody>
+<tr><td><code>GET /</code></td><td>Canlı arayüz sayfası</td><td>—</td></tr>
+<tr><td><code>GET /api/state</code></td><td>Mevcut durum</td><td><code>serialize</code></td></tr>
+<tr><td><code>GET /api/stories</code></td><td>Üç hikâye ve perde dosyaları</td><td><code>story_list</code></td></tr>
+<tr><td><code>GET /api/scenarios</code></td><td>Senaryo dosyaları</td><td>—</td></tr>
+<tr><td><code>POST /api/load</code></td><td>Senaryo yükle (<code>{"scenario": "…"}</code>)</td><td><code>Simulation.from_file</code></td></tr>
+<tr><td><code>POST /api/step</code></td><td>Senaryoda bir adım</td><td><code>step()</code></td></tr>
+<tr><td><code>POST /api/undo</code> · <code>/api/reset</code></td><td>Geri al · baştan</td><td><code>undo()</code> · yeni simülasyon</td></tr>
+<tr><td><code>POST /api/goto/&lt;n&gt;</code></td><td>Geçmişin n. adımına dön</td><td><code>goto(n)</code></td></tr>
+<tr><td><code>POST /api/option/&lt;i&gt;</code></td><td>i. kurtarma seçeneğini uygula</td><td><code>apply_option(i)</code></td></tr>
+<tr><td><code>POST /api/action</code></td><td>Elle eylem (gövde: eylem sözlüğü; isteğe bağlı <code>guard</code>)</td><td><code>apply(...)</code></td></tr>
+<tr><td><code>POST /api/empty</code></td><td>Boş sistem</td><td>yeni simülasyon</td></tr>
+<tr><td><code>GET /pano</code> ve <code>/pano/...</code></td><td>9. haftanın JavaScript'siz dashboard'u</td><td>aynı motor</td></tr>
+</tbody></table>
+<p>Başarılı her POST, motorun yeni durumunun <b>tamamını</b> döner. Hata olursa cevap <b>400</b>'dür ve durum değişmemiştir:</p>
+<div class="komut">{"error": "P2 şu an bir kaynağı bekliyor (WAITING); yeni acquire yapamaz.",
+ "explain": {"kind": "error", "title": "Olmaz", "target": "P2",
+             "hint": "Bekleyen process bloke: önce kaynak boşalmalı ya da kurtarma uygulanmalı.", ...}}</div>
+
+<!--DOSYA src/app.py-->
+
+<h2>6.2 JSON görünümü</h2>
+<p>Hikâye 1'in 4. adımında (deadlock anı) <code>GET /api/state</code> cevabı. Uzun listeler kısaltıldı (her listeden bir-iki öğe); geri kalanı motorun gerçek çıktısıdır:</p>
+<!--SEKIL ornek_json-->
+<p>Dikkat: <code>safety</code> <code>null</code>, çünkü Hikâye 1'de processler Max bildirmiyor ve Banker's uygulanamıyor. <code>options</code>'taki iki seçeneğin maliyeti eşit (8); geri alma önce geldiği ve ad sırası P1'i öne aldığı için önerilen "Geri al: R1, sahibi P1".</p>
+
+<!--DOSYA src/api.py-->

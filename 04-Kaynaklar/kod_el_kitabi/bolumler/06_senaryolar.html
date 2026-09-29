@@ -1,0 +1,37 @@
+<h1 id="senaryolar"><span class="bno">Bölüm 5</span>Senaryo dosyaları</h1>
+<p class="bolum-giris">Bir senaryo, simülasyonun başlangıç durumu ve sırayla uygulanacak olaylardır. Kod değil <b>veri</b>dir: yeni bir durum göstermek için Python yazmaya gerek yok, <code>scenarios/</code> klasörüne bir JSON dosyası eklemek yeter.</p>
+
+<h2>5.1 Biçim</h2>
+<p>Hikâye 2'nin önleme perdesi (<code>hikaye2_onleme.json</code>), dosyanın kendisinden:</p>
+<!--SEKIL senaryo_json-->
+<table>
+<thead><tr><th>Alan</th><th>Zorunlu mu?</th><th>Anlamı</th></tr></thead>
+<tbody>
+<tr><td><code>resources</code></td><td>evet</td><td>Kaynaklar: ad ve birim sayısı (<code>total_instances</code>, verilmezse 1).</td></tr>
+<tr><td><code>events</code></td><td>evet</td><td>Sırayla uygulanacak eylemler: <code>acquire</code>, <code>release</code>, <code>recover</code>, <code>terminate</code>, <code>preempt</code>. <code>amount</code> verilmezse 1.</td></tr>
+<tr><td><code>processes</code></td><td>hayır</td><td>Baştan bildirilen processler: <code>max</code> (Banker's için) ve <code>priority</code> (kurtarma maliyeti için). Yoksa processler ilk eylemlerinde Max'sız oluşur ve Banker's çalışmaz.</td></tr>
+<tr><td><code>description</code></td><td>hayır</td><td>Senaryonun kısa açıklaması; anlatımdaki giriş kartında görünür.</td></tr>
+<tr><td><code>note</code> (olayda)</td><td>hayır</td><td>Anlatıcı notu: o adımın kutucuğunda 🎙 ile görünür.</td></tr>
+<tr><td><code>pause</code> (olayda)</td><td>hayır</td><td><code>true</code> ise anlatım bu adımda durur ve "Devam ▶" bekler.</td></tr>
+<tr><td><code>story</code>, <code>part</code>, <code>part_title</code></td><td>hikâyede</td><td>Hikâye adı, perde numarası (1 ya da 2) ve perde başlığı.</td></tr>
+<tr><td><code>next</code></td><td>Perde 1'de</td><td>Perde 2'nin dosya adı.</td></tr>
+<tr><td><code>lesson</code></td><td>hikâyede</td><td>Perde sonunda gösterilen tek cümlelik ders.</td></tr>
+<tr><td><code>banker_guard</code></td><td>hayır</td><td><code>true</code> ise senaryodaki istekler Banker's korumasıyla uygulanır (UNSAFE istek reddedilir).</td></tr>
+</tbody></table>
+
+<h2>5.2 Senaryo kataloğu</h2>
+<table>
+<thead><tr><th>Dosya</th><th>Ne gösterir?</th></tr></thead>
+<tbody>
+<tr><td><code>hikaye1_deadlock.json</code> → <code>hikaye1_onleme.json</code></td><td>Ters sıra → deadlock → geri alma; önleme: kaynak sıralaması.</td></tr>
+<tr><td><code>hikaye2_deadlock.json</code> → <code>hikaye2_onleme.json</code></td><td>Banker's uyarısı dinlenmez → deadlock → sonlandırma; önleme: Banker's koruması.</td></tr>
+<tr><td><code>hikaye3_deadlock.json</code> → <code>hikaye3_onleme.json</code></td><td>Üç process'lik halka, düşük öncelikli kurban; önleme: fazladan birim (döngü var, deadlock yok).</td></tr>
+<tr><td><code>final_demo.json</code></td><td>11. haftanın final demosu: LOW → MEDIUM → HIGH → CRITICAL → kurtarma (Hikâye 2, Perde 1 bunun kopyasıdır).</td></tr>
+<tr><td><code>hafta2_temel_akis.json</code>, <code>hafta3_cok_ornekli.json</code></td><td>Temel iste/bekle/bırak akışı; çok birimli kaynak.</td></tr>
+<tr><td><code>hafta4_deadlock.json</code>, <code>hafta4_dongu_deadlock_yok.json</code></td><td>Klasik iki processli deadlock; döngü olup deadlock olmayan durum.</td></tr>
+<tr><td><code>hafta6_guvensiz_durum.json</code></td><td>Klasik deadlock, bu kez Max bildirimleriyle: Banker's deadlock'tan iki adım önce uyarır.</td></tr>
+<tr><td><code>hafta6_guvensiz_ama_deadlock_yok.json</code></td><td>Güvensiz ≠ deadlock: sistem güvensize düşer ama kaynak geri bırakılınca yeniden güvenli olur.</td></tr>
+<tr><td><code>hafta8_recovery.json</code></td><td>Klasik deadlock ve kurtarma: düşük öncelikli P2'den R2 geri alınır.</td></tr>
+<tr><td><code>hafta10_coklu_deadlock.json</code>, <code>hafta10_normal_calisma.json</code></td><td>İki bağımsız deadlock; hiç sorun çıkmayan normal çalışma.</td></tr>
+</tbody></table>
+<div class="kutu ipucu"><div class="kutu-baslik">Kendi senaryonu yaz</div><p>Bir dosyayı kopyala, olayları değiştir, <code>scenarios/</code> içine kaydet. Konsolda <code>python -m src.run_scenario scenarios/yeni.json</code> ile dene; bir olay geçersizse (ör. bekleyen process'e bırakma yaptırmak) motor hangi adımda neden olmadığını söyler. Hikâye olarak eklemek için <code>story</code>/<code>part</code>/<code>next</code> alanlarını doldur ve dosyayı <code>src/api.py</code>'deki <code>STORIES</code> listesine ekle; <code>tests/test_stories.py</code> hikâye kurallarını otomatik denetler.</p></div>
