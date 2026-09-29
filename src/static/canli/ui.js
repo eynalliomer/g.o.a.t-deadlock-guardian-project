@@ -358,7 +358,7 @@
     }
   });
 
-  // --- başlangıç: adresin #kısmı modu, temayı ve sekmeyi seçebilir (ör. #serbest, #anlatim,acik, #serbest,matris) ---
+  // --- başlangıç: adresin #kısmı modu, temayı ve sekmeyi seçebilir (ör. #serbest, #anlatim,acik, #anlatim,koyu, #serbest,matris) ---
   async function init() {
     const hash = location.hash.slice(1).split(",");
     let theme = "dark", guard = false;
@@ -367,6 +367,7 @@
       guard = localStorage.getItem("dg-guard") === "1";
     } catch (e) { /* varsayılanlar */ }
     if (hash.includes("acik")) theme = "light";
+    if (hash.includes("koyu")) theme = "dark";
     setTheme(theme);
     setGuard(guard || hash.includes("koruma"));
     try {
