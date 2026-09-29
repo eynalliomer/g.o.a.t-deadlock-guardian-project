@@ -2,31 +2,17 @@
 
 Hiçbir algoritma burada çalışmaz; hepsi motordan (Simulation.analysis) gelir. Bu modül yalnızca
 "tarayıcı neyi çizecek?" sorusunun cevabını hazırlar: düğümlerin çakışma grubu, oklar,
-bekleme matrisi, risk seyri.
+bekleme matrisi, risk seyri, anlatım kutucuğu (explain) ve hikâye bilgisi.
 """
+import json
 import os
 
 from src.dashboard_view import describe_event
-from src.engine import Simulation
+from src.explain import explain_step
 from src.process import ProcessState
 
-# Karşılaştırma sahneleri: (senaryo dosyası, etiket, tek cümlelik açıklama)
-COMPARISONS = {
-    "siralama": {
-        "title": "Kaynak sıralaması: aynı işler, farklı sıra",
-        "left": ("hafta4_deadlock.json", "Ters sıra",
-                 "P1 önce R1'i, P2 önce R2'yi istiyor: döngü kuruluyor, deadlock."),
-        "right": ("karsilastirma_ayni_sira.json", "Aynı sıra",
-                  "Herkes önce R1'i, sonra R2'yi istiyor: döngü kurulamıyor, deadlock yok."),
-    },
-    "ornek": {
-        "title": "Tek örnekli ve çok örnekli kaynak",
-        "left": ("karsilastirma_tek_ornek.json", "R1'in tek birimi var",
-                 "Döngü kuruluyor ve kırılacak yedek birim yok: deadlock."),
-        "right": ("hafta4_dongu_deadlock_yok.json", "R1'in iki birimi var",
-                  "Aynı döngü, ama R1'in ikinci birimi beklemeyen P3'te: deadlock yok."),
-    },
-}
+# Anlatım modunun sırayla döndürdüğü hikâyeler (her birinin Perde 1 dosyası; Perde 2 "next" alanında).
+STORIES = ["hikaye1_deadlock.json", "hikaye2_deadlock.json", "hikaye3_deadlock.json"]
 
 
 def _cycle_pairs(cycles):
@@ -65,11 +51,11 @@ def _wait_matrix(sim, cycles) -> dict:
 def _timeline(sim) -> list:
     first = sim.initial_risk.level.name
     items = [{"step": 0, "level": first, "free_units": sim.initial_free, "title": "Başlangıç",
-              "deadlock": first == "CRITICAL", "recovery": False}]
+              "deadlock": first == "CRITICAL", "recovery": False, "refused": False}]
     for i, s in enumerate(sim.history, start=1):
         level = s.risk.level.name
         items.append({"step": i, "level": level, "free_units": s.free_units, "title": s.title,
-                      "deadlock": level == "CRITICAL", "recovery": bool(s.applied)})
+                      "deadlock": level == "CRITICAL", "recovery": bool(s.applied), "refused": s.refused})
     return items
 
 
@@ -106,7 +92,7 @@ def serialize(sim, scenario) -> dict:
     if sim.history:
         s = sim.history[-1]
         last = {"title": s.title, "decision": s.decision.status if s.decision else None,
-                "note": s.action.get("note"), "applied": [o.label() for o in s.applied]}
+                "note": s.action.get("note"), "applied": [o.label() for o in s.applied], "refused": s.refused}
 
     return {
         "scenario": scenario,
@@ -127,18 +113,25 @@ def serialize(sim, scenario) -> dict:
                     for i, o in enumerate(a.options)],
         "timeline": _timeline(sim),
         "last": last,
+        "explain": explain_step(sim),
+        "story": _story(sim),
     }
 
 
-def compare(name, scenario_dir) -> dict:
-    """Karşılaştırma sahnesi: iki senaryonun her adımdaki durumu (tarayıcı adım adım oynatır)."""
-    spec = COMPARISONS[name]
-    result = {"name": name, "title": spec["title"]}
-    for side in ("left", "right"):
-        file, label, caption = spec[side]
-        sim = Simulation.from_file(os.path.join(scenario_dir, file))
-        frames = [serialize(sim, file)]
-        while sim.step() is not None:
-            frames.append(serialize(sim, file))
-        result[side] = {"scenario": file, "label": label, "caption": caption, "frames": frames}
-    return result
+def _story(sim):
+    """Hikâye bilgisi (anlatım modunun perde kartları için); hikâye olmayan senaryoda None."""
+    d = sim.data
+    if "story" not in d:
+        return None
+    return {"title": d["story"], "part": d.get("part"), "part_title": d.get("part_title"),
+            "next": d.get("next"), "lesson": d.get("lesson"), "banker_guard": bool(d.get("banker_guard"))}
+
+
+def story_list(scenario_dir) -> list:
+    """Anlatımın döndürdüğü üç hikâye: başlık ve perde dosyaları."""
+    stories = []
+    for file in STORIES:
+        with open(os.path.join(scenario_dir, file), encoding="utf-8") as f:
+            data = json.load(f)
+        stories.append({"file": file, "title": data["story"], "parts": [file, data["next"]]})
+    return stories

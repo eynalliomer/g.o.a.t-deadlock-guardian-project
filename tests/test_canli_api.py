@@ -1,5 +1,5 @@
-"""api.py: motor durumunun JSON görünümü ve karşılaştırma sahneleri."""
-from src.api import COMPARISONS, compare, serialize
+"""api.py: motor durumunun JSON görünümü, anlatım kutucuğu ve hikâye bilgisi."""
+from src.api import serialize, story_list
 from src.engine import Simulation
 
 SCEN = "scenarios"
@@ -19,7 +19,7 @@ def test_baslangic_durumu():
     assert {p["group"] for p in s["processes"]} == {"free"}
     assert s["edges"] == [] and s["cycles"] == [] and s["last"] is None
     assert s["timeline"] == [{"step": 0, "level": "LOW", "free_units": 4, "title": "Başlangıç",
-                              "deadlock": False, "recovery": False}]
+                              "deadlock": False, "recovery": False, "refused": False}]
 
 
 def test_deadlockta_gruplar_cakisanlari_ayirir():
@@ -59,17 +59,26 @@ def test_bankers_karari_ve_not_iletilir():
     assert "iki adım önce" in s["last"]["note"]
 
 
-def test_siralama_karsilastirmasi():
-    c = compare("siralama", SCEN)
-    assert c["title"] == COMPARISONS["siralama"]["title"]
-    left, right = c["left"]["frames"], c["right"]["frames"]
-    assert len(left) == 5  # başlangıç + 4 olay
-    assert left[-1]["risk"]["level"] == "CRITICAL"
-    assert all(f["risk"]["level"] != "CRITICAL" for f in right)
+def test_aciklama_ve_hikaye_bilgisi():
+    s = _demo(6)
+    assert s["explain"]["kind"] == "deadlock" and s["story"] is None
+    sim = Simulation.from_file(f"{SCEN}/hikaye1_deadlock.json")
+    s = serialize(sim, "hikaye1_deadlock.json")
+    assert s["explain"] is None
+    assert s["story"]["title"] == "Ters sıra" and s["story"]["part"] == 1
+    assert s["story"]["next"] == "hikaye1_onleme.json"
 
 
-def test_tek_cok_ornek_karsilastirmasi():
-    c = compare("ornek", SCEN)
-    assert c["left"]["frames"][-1]["deadlocked"] == ["P1", "P2"]
-    assert all(not f["deadlocked"] for f in c["right"]["frames"])
-    assert any(f["cycles"] for f in c["right"]["frames"])
+def test_zaman_cizelgesinde_red():
+    sim = Simulation.from_file(f"{SCEN}/final_demo.json")
+    for _ in range(3):
+        sim.step()
+    sim.apply({"action": "acquire", "process": "P2", "resource": "R2", "guard": True})
+    s = serialize(sim, "final_demo.json")
+    assert s["timeline"][-1]["refused"] is True and s["last"]["refused"] is True
+
+
+def test_hikaye_listesi():
+    stories = story_list(SCEN)
+    assert [s["title"] for s in stories] == ["Ters sıra", "Banker's uyarısı", "Üçlü zincir"]
+    assert stories[0]["parts"] == ["hikaye1_deadlock.json", "hikaye1_onleme.json"]

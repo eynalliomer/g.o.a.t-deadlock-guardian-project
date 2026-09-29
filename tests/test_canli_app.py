@@ -77,6 +77,25 @@ def test_senaryo_yukleme_ve_bos_sistem(client):
     assert "final_demo.json" in client.get("/api/scenarios").get_json()
 
 
-def test_karsilastirma(client):
-    assert client.get("/api/compare/siralama").get_json()["left"]["label"] == "Ters sıra"
-    assert client.get("/api/compare/yok").status_code == 404
+def test_hikayeler_ve_karsilastirma_kalkti(client):
+    stories = client.get("/api/stories").get_json()["stories"]
+    assert stories[1]["parts"][0] == "hikaye2_deadlock.json"
+    assert client.get("/api/compare/siralama").status_code == 404
+
+
+def test_koruma_govdeden_gecer(client):
+    for _ in range(3):
+        client.post("/api/step")
+    s = client.post("/api/action", json={"action": "acquire", "process": "P2", "resource": "R2",
+                                         "guard": True}).get_json()
+    assert s["last"]["refused"] is True and s["explain"]["kind"] == "refused"
+
+
+def test_hata_cevabinda_aciklama(client):
+    bad = client.post("/api/action", json={"action": "release", "process": "P1", "resource": "R1"})
+    assert bad.status_code == 400
+    assert bad.get_json()["explain"]["target"] == "P1" and "düz ok" in bad.get_json()["explain"]["hint"]
+
+
+def test_varsayilan_senaryo_ilk_hikaye():
+    assert create_app().test_client().get("/api/state").get_json()["scenario"] == "hikaye1_deadlock.json"

@@ -5,7 +5,7 @@
 
   /           canlı arayüz (src/static/canli/): tarayıcı /api/... adreslerinden JSON alır
   /pano       eski dashboard (JavaScript'siz yedek): form → POST → yönlendir → GET
-  /api/...    JSON API: her POST yeni durumu döndürür, hata olursa 400 + {"error": ...}
+  /api/...    JSON API: her POST yeni durumu döndürür, hata olursa 400 + {"error": ..., "explain": ...}
 
 İki arayüz aynı motoru (state["sim"]) paylaşır.
 """
@@ -13,12 +13,13 @@ import os
 
 from flask import Flask, jsonify, redirect, request
 
-from src.api import COMPARISONS, compare, serialize
+from src.api import serialize, story_list
 from src.dashboard_view import PREFIX, render_dashboard
 from src.engine import Simulation
+from src.explain import explain_error
 
 SCENARIO_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scenarios")
-DEFAULT_SCENARIO = "final_demo.json"
+DEFAULT_SCENARIO = "hikaye1_deadlock.json"
 EMPTY = {"description": "Boş sistem: process ve kaynakları kendin ekle.", "resources": [], "events": []}
 ERRORS = (ValueError, KeyError, IndexError, TypeError)
 
@@ -47,12 +48,12 @@ def create_app(scenario: str = DEFAULT_SCENARIO) -> Flask:
     def live():
         return app.send_static_file("canli/index.html")
 
-    def api(action):
-        """Eylemi uygular ve yeni durumu döner; hata olursa durum değişmeden 400."""
+    def api(action, attempted=None):
+        """Eylemi uygular ve yeni durumu döner; hata olursa durum değişmeden 400 + açıklama kutucuğu."""
         try:
             action()
         except ERRORS as e:
-            return jsonify({"error": str(e)}), 400
+            return jsonify({"error": str(e), "explain": explain_error(str(e), attempted or {})}), 400
         return jsonify(serialize(state["sim"], state["scenario"]))
 
     def body() -> dict:
@@ -102,19 +103,20 @@ def create_app(scenario: str = DEFAULT_SCENARIO) -> Flask:
 
     @app.post("/api/action")
     def api_action():
+        data = request.get_json(silent=True)
+
         def action():
-            data = body()
+            if not isinstance(data, dict):
+                raise ValueError("Geçersiz istek gövdesi: JSON nesnesi bekleniyor.")
             amount = data.get("amount", 1)
             if not isinstance(amount, int) or isinstance(amount, bool):
                 raise ValueError("Birim sayısı tam sayı olmalı.")
-            state["sim"].apply(data)
-        return api(action)
+            state["sim"].apply(data)  # "guard": true varsa Banker's koruması motorda uygulanır
+        return api(action, data if isinstance(data, dict) else None)
 
-    @app.get("/api/compare/<name>")
-    def api_compare(name):
-        if name not in COMPARISONS:
-            return jsonify({"error": f"Karşılaştırma bulunamadı: {name}"}), 404
-        return jsonify(compare(name, SCENARIO_DIR))
+    @app.get("/api/stories")
+    def api_stories():
+        return jsonify({"stories": story_list(SCENARIO_DIR)})
 
     # ---------- eski dashboard (/pano) ----------
 
