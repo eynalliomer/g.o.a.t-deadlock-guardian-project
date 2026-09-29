@@ -79,3 +79,27 @@ def test_bos_birim_sayisi_her_adimda_kaydedilir():
     sim.step()
     sim.step()
     assert [s.free_units for s in sim.history] == [3, 2]
+
+
+def test_senaryodaki_recover_sirasinda_secilen_kurtarma_o_olayin_yerine_gecer():
+    sim = Simulation.from_file("scenarios/final_demo.json")
+    for _ in range(6):
+        sim.step()
+    assert sim.next_event()["action"] == "recover"
+    step = sim.apply_option(1)  # önerilenden farklı bir seçenek: "Geri al: R1, sahibi P1"
+    assert sim.cursor == 7 and step.from_scenario is True
+    assert step.applied[0].label() == "Geri al: R1, sahibi P1"
+    assert "note" not in step.action  # senaryonun notu önerilen seçeneği anlatıyor: başka seçenekte taşınmaz
+    sim.undo()
+    assert sim.cursor == 6 and sim.next_event()["action"] == "recover"
+    step = sim.apply_option(0)
+    assert "En ucuz kurban P1" in step.action["note"]  # önerilen seçenekte senaryodaki not korunur
+
+
+def test_serbest_kurtarma_senaryo_sirasini_ilerletmez():
+    sim = Simulation.from_file("scenarios/hafta4_deadlock.json")
+    for _ in range(4):
+        sim.step()
+    assert sim.next_event() is None
+    sim.apply_option(0)
+    assert sim.cursor == 4

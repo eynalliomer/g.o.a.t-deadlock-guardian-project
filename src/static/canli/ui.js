@@ -243,6 +243,7 @@
     $("live").classList.toggle("hidden", mode === "karsilastir");
     $("compare").classList.toggle("hidden", mode !== "karsilastir");
     $("scenario").disabled = mode === "karsilastir";
+    $("risk-badge").classList.toggle("hidden", mode === "karsilastir");  // karşılaştırmada iki ayrı risk var
     if (mode === "karsilastir") DG.compare.open();
     else if (ui.state) render();
   }
@@ -290,7 +291,7 @@
     if (e.key === " " && ui.mode === "anlatim") { e.preventDefault(); togglePlay(); }
   });
 
-  // --- başlangıç: adresin #kısmı modu ve temayı seçebilir (ör. #serbest veya #karsilastir,acik) ---
+  // --- başlangıç: adresin #kısmı modu, temayı ve sekmeyi seçebilir (ör. #serbest, #karsilastir,acik, #anlatim,matris) ---
   async function init() {
     const hash = location.hash.slice(1).split(",");
     let theme = "dark";
@@ -310,6 +311,7 @@
     }
     const mode = ["anlatim", "serbest", "karsilastir"].find(m => hash.includes(m)) || "anlatim";
     setMode(mode);
+    if (hash.includes("matris")) document.querySelector('.tab[data-tab="matrix"]').click();
   }
   init();
 })();

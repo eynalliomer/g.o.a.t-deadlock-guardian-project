@@ -50,8 +50,10 @@
 
       const defs = el("defs", {}, svg);
       for (const kind of ["normal", "red", "warn"]) {
+        // userSpaceOnUse: ok başı çizgi kalınlığıyla büyümesin (kalın döngü oklarında dev üçgenler olmasın)
         const m = el("marker", {id: `arrow-${kind}-${this.uid}`, viewBox: "0 0 10 10", refX: 9, refY: 5,
-                                markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse"}, defs);
+                                markerWidth: 13, markerHeight: 13, markerUnits: "userSpaceOnUse",
+                                orient: "auto-start-reverse"}, defs);
         el("path", {d: "M0,0 L10,5 L0,10 z", class: "m-" + kind}, m);
       }
       this.layers = {};
@@ -112,7 +114,7 @@
       }
       const label = el("text", {class: "label", "text-anchor": "middle", y: kind === "process" ? 6 : -6}, g);
       label.textContent = name;
-      if (kind === "process") el("text", {class: "tag", "text-anchor": "middle", y: PROCESS_R + 20}, g);
+      if (kind === "process") el("text", {class: "tag", "text-anchor": "middle", y: -PROCESS_R - 10}, g);  // üstte: oklar kaynaklardan alttan gelir
       g.addEventListener("pointerdown", e => this.onDown(e, name));
       return g;
     }
@@ -150,10 +152,8 @@
         const cls = ["edge", e.kind];
         if (tone === "red") cls.push("cycle");
         if (tone === "warn") cls.push("cycle-warn");
-        if (!this.edgeKeys.has(e.key)) cls.push("new");  // yeni ok: çizilerek belirir
-        const attrs = {class: cls.join(" "), "marker-end": `url(#arrow-${tone}-${this.uid})`};
-        if (e.kind === "assign") attrs.pathLength = 1;
-        e.path = el("path", attrs, layer);
+        if (!this.edgeKeys.has(e.key)) cls.push("new");  // yeni ok: yumuşakça belirir
+        e.path = el("path", {class: cls.join(" "), "marker-end": `url(#arrow-${tone}-${this.uid})`}, layer);
         if (e.amount > 1) {
           e.label = el("text", {class: "edge-label", "text-anchor": "middle"}, layer);
           e.label.textContent = "×" + e.amount;
@@ -177,7 +177,7 @@
         for (let j = i + 1; j < nodes.length; j++) {
           const p = nodes[i], q = nodes[j];
           let dx = q.x - p.x, dy = q.y - p.y;
-          const d2 = dx * dx + dy * dy || 0.01, d = Math.sqrt(d2), f = 9000 / d2 * a;
+          const d2 = dx * dx + dy * dy || 0.01, d = Math.sqrt(d2), f = 16000 / d2 * a;
           dx /= d; dy /= d;
           p.vx -= dx * f; p.vy -= dy * f; q.vx += dx * f; q.vy += dy * f;
         }
@@ -185,14 +185,14 @@
       for (const e of this.edges) {
         const s = this.nodes.get(e.from), t = this.nodes.get(e.to);
         if (!s || !t) continue;
-        const dx = t.x - s.x, dy = t.y - s.y, d = Math.hypot(dx, dy) || 1, f = (d - 170) * 0.02 * a;
+        const dx = t.x - s.x, dy = t.y - s.y, d = Math.hypot(dx, dy) || 1, f = (d - 210) * 0.02 * a;
         s.vx += dx / d * f; s.vy += dy / d * f; t.vx -= dx / d * f; t.vy -= dy / d * f;
       }
       for (const n of nodes) {
         const held = this.drag && this.drag.name === n.name && this.drag.moved && !this.drag.linking;
         if (held) { n.vx = n.vy = 0; continue; }  // elle taşınan kaynak imleci izler
-        n.vx += (this.w / 2 - n.x) * 0.004 * a;
-        n.vy += (this.h / 2 - n.y) * 0.004 * a;
+        n.vx += (this.w / 2 - n.x) * 0.003 * a;
+        n.vy += (this.h / 2 - n.y) * 0.003 * a;
         n.vy += (n.kind === "process" ? -0.6 : 0.6) * a;  // processler üstte, kaynaklar altta
         n.vx *= 0.82; n.vy *= 0.82;
         n.x = Math.max(50, Math.min(this.w - 50, n.x + n.vx));

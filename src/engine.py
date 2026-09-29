@@ -112,12 +112,20 @@ class Simulation:
         return self._apply(action, from_scenario=False)
 
     def apply_option(self, index: int) -> Step:
-        """Anlık kurtarma seçeneklerinden index'inciyi uygular (0 = önerilen)."""
+        """Anlık kurtarma seçeneklerinden index'inciyi uygular (0 = önerilen).
+
+        Senaryonun sıradaki olayı zaten "recover" ise seçilen kurtarma o olayın yerine geçer ve senaryo
+        ilerler; yoksa anlatım modunda "Sıradaki: Recovery" boşuna ikinci kez çalışırdı.
+        """
         option = self.analysis().options[index]
         action = {"action": option.kind, "process": option.process.name}
         if option.resource is not None:
             action["resource"] = option.resource.name
-        return self.apply(action)
+        event = self.next_event()
+        replaces_event = event is not None and event.get("action") == "recover"
+        if replaces_event and index == 0 and "note" in event:
+            action["note"] = event["note"]  # senaryonun notu önerilen seçeneği anlatır
+        return self._apply(action, from_scenario=replaces_event)
 
     def goto(self, n: int):
         """Geçmişin ilk n eylemine döner: baştan başlayıp yalnızca onları yeniden oynatır."""

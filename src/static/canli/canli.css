@@ -85,19 +85,19 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .node.g-terminated .shape { stroke: var(--grey); stroke-dasharray: 5 4; }
 .node.resource .shape { fill: var(--res-fill); stroke: var(--res-stroke); }
 .node .label { fill: var(--text); font-weight: 700; font-size: 17px; pointer-events: none; }
-.node .tag { font-size: 11px; font-weight: 700; letter-spacing: .8px; fill: var(--muted); pointer-events: none; }
+.node .tag { font-size: 11px; font-weight: 700; letter-spacing: .8px; fill: var(--muted); pointer-events: none;
+  paint-order: stroke; stroke: var(--panel); stroke-width: 5px; stroke-linejoin: round; }  /* okların üstünde okunur kalsın */
 .node.g-deadlock .tag { fill: var(--red); } .node.g-waiting .tag { fill: var(--orange); }
 .node.g-free .tag { fill: var(--green); }
 .dot.free { fill: none; stroke: var(--muted); stroke-width: 1.5; }
 @keyframes throb { 50% { stroke-width: 6; } }
 .edge { fill: none; stroke: var(--edge); stroke-width: 2.5; }
 .edge.request { stroke-dasharray: 8 6; animation: march 1s linear infinite; }
-.edge.assign.new { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .7s ease forwards; }
+.edge.assign.new { animation: fadein .7s ease; }
 .edge.request.new { animation: march 1s linear infinite, fadein .7s ease; }
 .edge.cycle { stroke: var(--red); stroke-width: 4; filter: drop-shadow(0 0 5px var(--red)); }
 .edge.cycle-warn { stroke: var(--orange); stroke-width: 4; }
 @keyframes march { to { stroke-dashoffset: -14; } }
-@keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes fadein { from { opacity: 0; } }
 .m-normal { fill: var(--edge); } .m-red { fill: var(--red); } .m-warn { fill: var(--orange); }
 .edge-label { fill: var(--muted); font-size: 13px; font-weight: 700; }
@@ -162,3 +162,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .cmp-status { margin: 6px 0 0; font-weight: 600; font-size: 17px; color: var(--lv, var(--text)); }
 .cmp-controls { display: flex; gap: 8px; align-items: center; justify-content: center; }
 .progress-inline { color: var(--muted); }
+
+/* Hareket hassasiyeti olan kullanıcılar (işletim sistemi ayarı): animasyonları kapat, her şey yine görünür */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
