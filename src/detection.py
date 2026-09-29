@@ -129,6 +129,7 @@ def run_to_completion(work, demand, allocation, finished, trace=None):
     stuck = [name for name, done in finished.items() if not done]
     return order, stuck
 
+
 @dataclass
 class DeadlockReport:
     deadlocked: list  # deadlock'taki process adları (tespit algoritmasına göre)
