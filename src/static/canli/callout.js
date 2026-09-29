@@ -17,6 +17,24 @@
     return e;
   }
 
+  // Metindeki P1, R2 gibi adlar grafikteki renkleriyle "çip" olur: göz okumadan grafikle eşleştirir.
+  // Yalnızca textContent kullanılır (HTML'e metin sızmaz).
+  const TOKEN = /(\b[PR]\d+\b|→)/;
+  function rich(tag, cls, text, parent, colors) {
+    const e = node(tag, cls, undefined, parent);
+    for (const part of text.split(TOKEN)) {
+      if (!part) continue;
+      if (part === "→") { node("span", "c-arrow", "→", e); continue; }
+      if (/^[PR]\d+$/.test(part)) {
+        const chip = node("span", "chip " + (part[0] === "P" ? "proc" : "res"), part, e);
+        if (colors && colors[part]) chip.style.setProperty("--chip", colors[part]);
+        continue;
+      }
+      e.append(part);
+    }
+    return e;
+  }
+
   class Callouts {
     constructor(layer, rag) {
       this.layer = layer;
@@ -34,26 +52,33 @@
       this.rag.drawLink(null);
     }
 
-    // explain: {kind, title, lines, hint, note, target, pause, center}; actions: [{label, onClick, primary, best}]
-    show(explain, actions = []) {
+    // explain: {kind, title, lines, hint, note, target, pause, center, kicker}
+    // actions: [{label, onClick, primary, best}] · countdown: otomatik ilerlemeye kalan süre (ms), 0 = yok
+    show(explain, actions = [], countdown = 0) {
       this.clear();
       const cls = ["callout", "k-" + explain.kind];
       if (explain.pause || actions.length) cls.push("big");
       if (explain.center) cls.push("center");
+      const colors = this.rag.colors || {};
       const box = node("div", cls.join(" "), undefined, this.layer);
       const head = node("div", "c-head", undefined, box);
       node("span", "c-icon", ICONS[explain.kind] || "ℹ", head);
-      node("span", "c-title", explain.title, head);
+      rich("span", "c-title", explain.title, head, colors);
       if (explain.kicker) node("p", "c-kicker", explain.kicker, box);
-      for (const line of explain.lines || []) node("p", "c-line", line, box);
-      if (explain.note) node("p", "c-note", "🎙 " + explain.note, box);
-      if (explain.hint) node("p", "c-hint", "💡 " + explain.hint, box);
+      for (const line of explain.lines || []) rich("p", "c-line", line, box, colors);
+      if (explain.note) rich("p", "c-note", explain.note, box, colors);
+      if (explain.hint) rich("p", "c-hint", explain.hint, box, colors);
       if (actions.length) {
         const row = node("div", "c-actions", undefined, box);
         for (const a of actions) {
           const b = node("button", [a.primary ? "primary" : "", a.best ? "best" : ""].join(" ").trim(), a.label, row);
           b.addEventListener("click", a.onClick);
         }
+      }
+      if (countdown) {
+        // Sıradaki adıma kalan süre: kutucuğun altında incelen çizgi.
+        const bar = node("div", "c-timer", undefined, box);
+        node("span", "", undefined, bar).style.animationDuration = countdown + "ms";
       }
       this.box = box;
       this.target = explain.center ? null : explain.target;

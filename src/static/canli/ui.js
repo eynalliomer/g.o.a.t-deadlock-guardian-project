@@ -3,7 +3,7 @@
 // Kutucuk metinleri sunucudan (src/explain.py) gelir; burada yalnızca ne zaman ve hangi düğmelerle gösterileceği seçilir.
 (function () {
   const $ = id => document.getElementById(id);
-  const STEP_MS = 2500;  // sıradan adımlar arasındaki bekleme
+  const STEP_MS = 4000;  // sıradan adımlar arasındaki bekleme (sunumda anlatmaya zaman kalsın)
   const ui = {mode: "anlatim", state: null, tab: "fill", playing: false, timer: null, stories: [],
               guard: false, dismissed: -1, error: null};
 
@@ -115,33 +115,33 @@
     }
     if (!s.next_event && s.story && e.kind === "finish") {
       const last = !s.story.next;
-      return callouts.show({kind: "finish", center: true, title: last ? "Hikâye bitti: ne öğrendik?" : "Perde 1 bitti: ne oldu?",
+      return callouts.show({kind: "finish", center: true, title: last ? "Hikâye bitti" : "Perde 1 bitti",
                             kicker: where, lines: [s.story.lesson]},
                            [{label: last ? "Sıradaki hikâye ▶" : "Perde 2: Nasıl önlerdik? ▶", primary: true, onClick: next}]);
     }
     if (e.kind === "deadlock" && s.options.length) {
       const [best, ...rest] = s.options;
       return callouts.show(e, [
-        {label: `Devam ▶ ${best.label} (maliyet ${best.cost}, önerilen)`, primary: true, onClick: () => recover(0)},
-        ...rest.slice(0, 3).map(o => ({label: `${o.label} · maliyet ${o.cost}`, onClick: () => recover(o.index)})),
+        {label: `Devam ▶ ${best.label} · ${best.cost}`, primary: true, onClick: () => recover(0)},
+        ...rest.slice(0, 3).map(o => ({label: `${o.label} · ${o.cost}`, onClick: () => recover(o.index)})),
       ]);
     }
     if (e.pause) return callouts.show(e, [{label: "Devam ▶", primary: true, onClick: next}]);
-    callouts.show(e);
+    callouts.show(e, [], ui.playing && s.next_event ? STEP_MS : 0);
   }
 
   function showFree(s) {
     const e = s.explain;
     if (!e) {
       return callouts.show({kind: "intro", title: "Serbest mod", lines: [
-        "Bir process'i bir kaynağın üstüne sürükle ya da bir düğüme tıkla.",
-        "Sonuç olumsuz olursa nedenini ve nasıl önleneceğini burada göreceksin."]});
+        "Process'i kaynağa sürükle ya da düğüme tıkla.",
+        "Bir şey ters giderse nedeni burada."]});
     }
     if (ui.dismissed === s.history_length) return callouts.clear();
     const close = () => { ui.dismissed = s.history_length; callouts.clear(); };
     if (e.kind === "deadlock" && s.options.length) {
       return callouts.show(e, [
-        ...s.options.slice(0, 4).map(o => ({label: `${o.label} · maliyet ${o.cost}` + (o.index === 0 ? " (önerilen)" : ""),
+        ...s.options.slice(0, 4).map(o => ({label: `${o.label} · ${o.cost}` + (o.index === 0 ? " ★" : ""),
                                              best: o.index === 0, onClick: () => recover(o.index)})),
         {label: "Kapat", onClick: close},
       ]);

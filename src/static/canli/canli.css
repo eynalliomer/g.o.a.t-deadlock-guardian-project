@@ -111,6 +111,18 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .k-unsafe { --k: var(--orange); } .k-deadlock { --k: var(--red); } .k-recovery, .k-finish { --k: var(--green); }
 .k-refused { --k: var(--k-refused); } .k-error { --k: var(--grey); }
 @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+.chip { display: inline-block; padding: 0 5px; margin: 0 1px; border-radius: 6px; font-weight: 700; font-size: .92em;
+  line-height: 1.45; vertical-align: baseline; }
+.chip.proc { background: color-mix(in srgb, var(--chip, var(--k-info)) 28%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--chip, var(--k-info)); }
+.chip.res { background: var(--res-fill); box-shadow: inset 0 0 0 1.5px var(--res-stroke); border-radius: 4px; }
+.c-arrow { margin: 0 2px; color: var(--k); font-weight: 700; }
+.k-deadlock .c-line:first-of-type { white-space: nowrap; font-size: 14px; }  /* döngü zinciri tek satırda okunsun */
+.callout.center .c-line { font-size: 20px; line-height: 1.5; font-weight: 600; }
+.c-timer { height: 3px; margin: 10px -14px -10px; border-radius: 0 0 12px 12px; overflow: hidden; }
+.c-timer span { display: block; height: 100%; background: var(--k); opacity: .7; transform-origin: left;
+  animation: countdown linear forwards; }
+@keyframes countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 /* canlı RAG */
 .node { cursor: grab; }
@@ -189,4 +201,5 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 /* Hareket hassasiyeti olan kullanıcılar (işletim sistemi ayarı): animasyonları kapat, her şey yine görünür */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .c-timer { display: none; }  /* hareketsiz geri sayım yanlış bilgi verir */
 }

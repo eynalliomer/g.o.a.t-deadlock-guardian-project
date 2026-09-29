@@ -27,9 +27,10 @@ python -m src.app      # http://127.0.0.1:5050
 | Sorun | Karar |
 |---|---|
 | Anlatım metni alttaki tek satırdaydı, grafiğe bakarken okunmuyordu | Açıklama **kutucukları**: düğüme çizgiyle bağlı, sahnenin sol sütununda; graf sağa kayar, kutucuk grafiği örtmez |
-| "Oynat" yalnızca olayları akıtıyordu | **3 hikâye × 2 perde** (Ne oldu? / Nasıl önlerdik?); sıradan adımlar 2,5 sn'de geçer, kritik anlarda (UNSAFE, deadlock, kurtarma, perde sonu) kart "Devam ▶" bekler |
+| "Oynat" yalnızca olayları akıtıyordu | **3 hikâye × 2 perde** (Ne oldu? / Nasıl önlerdik?); sıradan adımlar 4 sn'de geçer, kritik anlarda (UNSAFE, deadlock, kurtarma, perde sonu) kart "Devam ▶" bekler |
 | Serbest modda olumsuz sonucun nedeni anlatılmıyordu | Her sonuç için "neden + nasıl önlenirdi" kutucuğu; geçersiz işlemde hata kutucuğu; **🛡 Banker's koruması** anahtarı (avoidance) |
 | Karşılaştır modu anlaşılmadı | Kaldırıldı; dersleri 1. ve 3. hikâyenin önleme perdesine taşındı |
+| Tempo hızlı, yazı çok (kullanıcı denemesi) | Adım arası 4 sn; kutucuklar tek can alıcı cümle, dersler tek satır; P1/R2 gibi adlar grafikteki renkleriyle çip olarak; deadlock döngüsü çip zinciri; otomatik ilerlemede kutucuğun altında geri sayım çizgisi |
 
 ## Mimari
 - **Motor (`src/engine.py`)**: yeni eylemler `add_process`, `add_resource`; `goto(n)` (geçmişin ilk n eylemine dön); her adımda boş birim sayısı. Senaryonun sıradaki olayı `recover` iken kurtarma seçeneği düğmeyle uygulanırsa o olayın yerine geçer. **Banker's koruması:** `"guard": true` taşıyan (ya da `banker_guard` senaryosundaki) bir acquire UNSAFE ise istek verilmez, durum değişmez, adım `refused` olarak geçmişe yazılır. Koruma eylemin içinde saklandığı için geri alma/yeniden oynatma aynı sonucu verir.

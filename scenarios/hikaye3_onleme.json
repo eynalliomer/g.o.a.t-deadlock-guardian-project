@@ -2,8 +2,8 @@
     "story": "Üçlü zincir",
     "part": 2,
     "part_title": "Nasıl önlerdik? Fazladan birim",
-    "description": "Aynı üç process, aynı istekler. Tek fark: R1'in iki birimi var. İkinci birimi zincirin dışında, kimseyi beklemeyen P4 kullanıyor.",
-    "lesson": "Döngü yine kuruldu ama deadlock olmadı: R1'in ikinci birimi döngünün dışındaki P4'teydi ve P4 kimseyi beklemiyordu. P4 bırakınca zincir çözüldü. Çok birimli kaynakta döngü deadlock demek değildir.",
+    "description": "Aynı halka. Tek fark: R1'in iki birimi var, ikincisi zincir dışındaki P4'te.",
+    "lesson": "Çok birimli kaynakta döngü ≠ deadlock: zincir dışındaki biri bırakınca çözülür.",
     "resources": [
         {"name": "R1", "total_instances": 2},
         {"name": "R2", "total_instances": 1},
@@ -17,18 +17,18 @@
     ],
     "events": [
         {"action": "acquire", "process": "P1", "resource": "R1"},
-        {"action": "acquire", "process": "P4", "resource": "R1", "note": "R1'in ikinci birimini zincirle ilgisi olmayan P4 alıyor."},
+        {"action": "acquire", "process": "P4", "resource": "R1", "note": "R1'in ikinci birimi zincir dışındaki P4'te."},
         {"action": "acquire", "process": "P2", "resource": "R2"},
         {"action": "acquire", "process": "P3", "resource": "R3"},
         {"action": "acquire", "process": "P1", "resource": "R2"},
         {"action": "acquire", "process": "P2", "resource": "R3"},
-        {"action": "acquire", "process": "P3", "resource": "R1", "pause": true, "note": "Perde 1'deki son istek. Grafikte döngü görünüyor (turuncu bölge) ama bu bir deadlock değil: R1'in bir birimi P4'te ve P4 kimseyi beklemiyor."},
-        {"action": "release", "process": "P4", "resource": "R1", "note": "P4 işini bitirip R1'i bırakıyor; birim bekleyen P3'e geçti. Zincirin ucu açıldı."},
+        {"action": "acquire", "process": "P3", "resource": "R1", "pause": true, "note": "Halka kapandı ama P4 kimseyi beklemiyor."},
+        {"action": "release", "process": "P4", "resource": "R1", "note": "P4 bıraktı: zincir çözülüyor."},
         {"action": "release", "process": "P3", "resource": "R1"},
-        {"action": "release", "process": "P3", "resource": "R3", "note": "P3 bitti; R3 bekleyen P2'ye geçti."},
-        {"action": "release", "process": "P2", "resource": "R2", "note": "P2 bitti; R2 bekleyen P1'e geçti."},
+        {"action": "release", "process": "P3", "resource": "R3", "note": "P3 bitti: R3 bekleyen P2'ye geçti."},
+        {"action": "release", "process": "P2", "resource": "R2", "note": "P2 bitti: R2 bekleyen P1'e geçti."},
         {"action": "release", "process": "P2", "resource": "R3"},
         {"action": "release", "process": "P1", "resource": "R1"},
-        {"action": "release", "process": "P1", "resource": "R2", "note": "Herkes bitti; hiç deadlock olmadı."}
+        {"action": "release", "process": "P1", "resource": "R2"}
     ]
 }

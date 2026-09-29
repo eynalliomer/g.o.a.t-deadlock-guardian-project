@@ -3,8 +3,8 @@
     "part": 2,
     "part_title": "Nasıl önlerdik? Banker's koruması",
     "banker_guard": true,
-    "description": "Aynı processler, aynı istekler. Tek fark: Banker's koruması açık. Güvensiz bir istek gelirse verilmez, process bekletilir.",
-    "lesson": "Banker's her isteği vermeden önce 'bundan sonra herkes yine bitebilir mi?' diye sordu. Cevap hayır olunca P2'yi bekletti; P1 işini bitirince P2'nin isteği güvenli hâle geldi. Deadlock'a giden yol hiç açılmadı (avoidance).",
+    "description": "Aynı istekler. Tek fark: Banker's koruması açık.",
+    "lesson": "Güvensiz istek bekletildi → deadlock'a giden yol hiç açılmadı. (Avoidance)",
     "resources": [
         {"name": "R1", "total_instances": 1},
         {"name": "R2", "total_instances": 1},
@@ -18,16 +18,16 @@
     "events": [
         {"action": "acquire", "process": "P1", "resource": "R1"},
         {"action": "acquire", "process": "P1", "resource": "R3"},
-        {"action": "acquire", "process": "P3", "resource": "R3", "amount": 2, "note": "P3 yine bekliyor: R3'te yalnızca 1 birim boş. Bu güvenli bir bekleme."},
-        {"action": "acquire", "process": "P2", "resource": "R2", "note": "Perde 1'de sistemi güvensiz yapan istek. Koruma açık: Banker's bu isteği vermiyor."},
-        {"action": "acquire", "process": "P1", "resource": "R2", "note": "R2 boşta kaldığı için P1 alabiliyor; P1'in artık bütün ihtiyacı elinde."},
+        {"action": "acquire", "process": "P3", "resource": "R3", "amount": 2},
+        {"action": "acquire", "process": "P2", "resource": "R2", "note": "Perde 1'i bozan istek: bu sefer verilmiyor."},
+        {"action": "acquire", "process": "P1", "resource": "R2", "note": "P1 artık her şeyine sahip, bitirebilir."},
         {"action": "release", "process": "P1", "resource": "R1"},
         {"action": "release", "process": "P1", "resource": "R2"},
-        {"action": "release", "process": "P1", "resource": "R3", "note": "P1 bitti. R3'ün iki birimi de boşaldı ve bekleyen P3'e verildi."},
-        {"action": "acquire", "process": "P2", "resource": "R2", "note": "P2 isteğini tekrarlıyor: bu sefer güvenli, veriliyor."},
+        {"action": "release", "process": "P1", "resource": "R3", "note": "P1 bitti: R3 bekleyen P3'e geçti."},
+        {"action": "acquire", "process": "P2", "resource": "R2", "note": "P2 tekrar istiyor: şimdi güvenli."},
         {"action": "acquire", "process": "P2", "resource": "R1"},
         {"action": "release", "process": "P2", "resource": "R1"},
         {"action": "release", "process": "P2", "resource": "R2"},
-        {"action": "release", "process": "P3", "resource": "R3", "amount": 2, "note": "Herkes bitti; hiç deadlock olmadı."}
+        {"action": "release", "process": "P3", "resource": "R3", "amount": 2}
     ]
 }

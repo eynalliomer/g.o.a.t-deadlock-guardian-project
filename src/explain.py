@@ -9,7 +9,7 @@ from src.process import ProcessState
 
 
 def _pairs(d) -> str:
-    return ", ".join(f"{k}: {v}" for k, v in d.items()) or "—"
+    return ", ".join(f"{k}×{v}" for k, v in d.items()) or "—"
 
 
 def _short(title: str) -> str:
@@ -24,17 +24,16 @@ def _unfinishable(available, maximum, allocation):
     return [(p, {r: n for r, n in need[p].items() if n > available.get(r, 0)}) for p in stuck]
 
 
-def _stuck_lines(available, stuck) -> list:
-    lines = [f"Boşta kalan: {_pairs(available)}."]
-    for name, missing in stuck[:2]:
-        lines.append(f"{name} bitmek için {_pairs(missing)} daha istiyor, boşta yok: bitemez.")
-    return lines
+def _stuck_lines(stuck) -> list:
+    return [f"{name} bitemez: {_pairs(missing)} eksik." for name, missing in stuck[:2]]
 
 
 def _make(kind, title, lines, target, hint=None, pause=False):
     return {"kind": kind, "title": title, "lines": lines, "hint": hint, "target": target,
             "note": None, "pause": pause}
 
+
+# Metinler bilerek kısa: sunumda göz grafikte, kutucuk yalnızca can alıcı cümleyi söyler.
 
 def _refused(sim, action):
     name, res, amount = action["process"], action["resource"], action.get("amount", 1)
@@ -43,55 +42,45 @@ def _refused(sim, action):
     available[res] -= amount  # isteği vermiş gibi yap
     allocation = {p: dict(held) for p, held in allocation.items()}
     allocation.setdefault(name, {})[res] = allocation.get(name, {}).get(res, 0) + amount
-    lines = ["Verilseydi herkesin bitebileceği bir sıra kalmayacaktı."]
-    lines += _stuck_lines(available, _unfinishable(available, maximum, allocation))[1:]
-    return _make("refused", f"Reddedildi: {name}, {res} isteği güvensiz", lines, name,
-                 f"{name} bekletildi; güvenli olduğunda yeniden isteyebilir. Deadlock'a giden yol baştan kapandı.",
-                 pause=True)
+    lines = ["Verilseydi güvenli sıra kalmazdı:"] + _stuck_lines(_unfinishable(available, maximum, allocation))
+    return _make("refused", f"Reddedildi: {name} → {res}", lines, name,
+                 f"{name} bekler; deadlock yolu baştan kapandı.", pause=True)
 
 
 def _recovery(sim, step, safety):
-    lines = [f"{o.label()} · maliyet {o.cost} · {o.freed_units} birim serbest kaldı." for o in step.applied]
+    lines = [f"{o.label()} · maliyet {o.cost}" for o in step.applied]
     if safety is not None and safety[0]:
-        lines.append("Güvenli sıra: " + " → ".join(safety[1]) + ".")
-    return _make("recovery", "Kurtarma uygulandı, deadlock çözüldü", lines, step.applied[-1].process.name,
-                 "Maliyet = öncelik×10 − serbest kalan birim×2 + kurban sayısı×5; en ucuz seçenek önerilir.",
-                 pause=True)
+        lines.append("Güvenli sıra: " + " → ".join(safety[1]))
+    return _make("recovery", "Kurtarıldı", lines, step.applied[-1].process.name,
+                 "maliyet = öncelik×10 − serbest birim×2 + kurban×5", pause=True)
 
 
 def _deadlock(report, action):
     target = action.get("process") if action.get("process") in report.deadlocked else report.deadlocked[0]
     cycle = next((c for c in report.cycles if target in c), report.cycles[0] if report.cycles else None)
-    lines = []
-    if cycle:
-        lines.append("Döngü kapandı: " + DeadlockReport.format_cycle(cycle))
-    lines.append("Her process, döngüdeki bir sonrakinin tuttuğu kaynağı bekliyor; döngüyü kıracak boş birim yok.")
-    return _make("deadlock", "DEADLOCK: " + ", ".join(report.deadlocked) + " kilitlendi", lines, target,
-                 "Önlemek için kaynakları hep aynı sırayla iste ya da Banker's uyarısını dinle. "
-                 "Şimdi: bir kurtarma seçeneği uygula.", pause=True)
+    lines = [DeadlockReport.format_cycle(cycle)] if cycle else []
+    lines.append("Herkes bir sonrakini bekliyor; boş birim yok.")
+    return _make("deadlock", "DEADLOCK", lines, target,
+                 "Çıkış: kurtarma. Önlemek: sıralama ya da Banker's.", pause=True)
 
 
 def _unsafe(sim, step):
     name = step.action["process"]
     available, maximum, allocation = system_state(sim.process_list, sim.resource_list)
-    lines = ["İstek verildi ama artık herkesin bitebileceği bir sıra yok (UNSAFE)."]
-    lines += _stuck_lines(available, _unfinishable(available, maximum, allocation))
-    return _make("unsafe", f"Güvensiz durum: {_short(step.title)}", lines, name,
-                 "Henüz deadlock yok ama yolu açıldı. Banker's korumasını aç: bu istek bekletilirdi.", pause=True)
+    lines = ["Deadlock yok ama güvenli sıra da kalmadı:"]
+    lines += _stuck_lines(_unfinishable(available, maximum, allocation))
+    return _make("unsafe", "UNSAFE", lines, name,
+                 "Banker's korumasını aç: bu istek bekletilirdi.", pause=True)
 
 
 def _wait(sim, step, report):
     name, res = step.action["process"], sim.resources[step.action["resource"]]
     amount = step.action.get("amount", 1)
-    holders = ", ".join(f"{p.name} ({n})" for p, n in res.allocation.items()) or "kimse"
-    lines = [f"{name} {amount} birim istiyor; {res.name}: toplam {res.total_instances}, "
-             f"boşta {res.available_instances}.",
-             f"Tutanlar: {holders}."]
+    holders = ", ".join(p.name for p in res.allocation) or "kimse"
+    lines = [f"{name} {amount} birim istiyor; {res.name} dolu ({holders})."]
     if report.cycles:
-        lines.append(f"RAG'de döngü var ({report.cycle_path()}) ama deadlock yok: döngünün dışındaki biri "
-                     f"birim bırakınca zincir çözülür.")
-    return _make("wait", f"{name} bekliyor", lines, res.name,
-                 f"Sahibi bıraktığında {name} kuyruktan otomatik devam eder.")
+        lines.append("Döngü var ama deadlock yok: döngü dışındaki birim zinciri çözecek.")
+    return _make("wait", f"{name} bekliyor", lines, res.name)
 
 
 def _info(step, safety):
@@ -99,13 +88,9 @@ def _info(step, safety):
     target = action.get("process") or action.get("name")
     lines = []
     if step.decision is not None and step.decision.status == "SAFE":
-        lines.append("Banker's: SAFE. Güvenli sıra: " + " → ".join(step.decision.sequence) + ".")
-    elif action.get("action") == "acquire":
-        lines.append("Boşta yeterli birim vardı, istek hemen karşılandı.")
-    elif action.get("action") == "release":
-        lines.append("Birim kaynağa döndü; bekleyen varsa kuyruktan ona verilir.")
+        lines.append("SAFE: herkes hâlâ bitebilir.")
     if safety is not None and not safety[0]:
-        lines.append("Sistem hâlâ güvensiz (UNSAFE).")
+        lines.append("Sistem hâlâ UNSAFE.")
     return _make("info", _short(step.title), lines, target)
 
 
@@ -130,7 +115,7 @@ def explain_step(sim):
     elif action.get("action") == "acquire" and process is not None and process.state == ProcessState.WAITING:
         e = _wait(sim, step, a.report)
     elif finished:
-        e = _make("finish", "Senaryo bitti: herkes işini bitirdi", [a.risk.reasons[0]], None, pause=True)
+        e = _make("finish", "Herkes işini bitirdi", [], None, pause=True)
     else:
         e = _info(step, a.safety)
     e["note"] = action.get("note")
@@ -144,11 +129,11 @@ def explain_error(message: str, action: dict) -> dict:
     target = action.get("process") or action.get("resource") or action.get("name")
     hint = None
     if "WAITING" in message:
-        hint = "Bekleyen process bloke durumda: önce beklediği kaynak serbest kalmalı ya da bir kurtarma uygulanmalı."
+        hint = "Bekleyen process bloke: önce kaynak boşalmalı ya da kurtarma uygulanmalı."
     elif "bırakamaz" in message:
-        hint = "Process'in tuttuğu kaynaklar, kaynaktan ona giden düz oklarla gösterilir."
+        hint = "Tuttuğu kaynaklar: ona gelen düz oklar."
     elif "Max" in message:
-        hint = "Banker's için process, en baştan bildirdiği Max'tan fazlasını isteyemez."
+        hint = "Baştan bildirdiği Max'tan fazlasını isteyemez."
     elif "sonlandırıldı" in message:
-        hint = "Sonlandırılan process sistemden çıktı; yeni bir process ekleyebilirsin."
-    return _make("error", "Bu işlem yapılamadı", [message], target, hint)
+        hint = "Sonlandırılan process sistemden çıktı."
+    return _make("error", "Olmaz", [message], target, hint)
