@@ -65,13 +65,23 @@ source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-**Web arayüzü (dashboard):**
+**Canlı simülasyon arayüzü:**
 
 ```bash
 python -m src.app      # ardından tarayıcıda http://127.0.0.1:5050
 ```
 
-Final demo için senaryo listesinden `final_demo.json`'u seçin (normal → risk artışı → deadlock → kurtarma → güvenli durum). Senaryo seçip adım adım ilerletebilir, geri alabilir, deadlock anında kurtarma seçeneklerinden birini düğmeyle uygulayabilir ve senaryo dışı elle eylem yapabilirsiniz.
+Üç mod var:
+
+| Mod | Ne işe yarar |
+|---|---|
+| **Anlatım** | Bir senaryoyu adım adım ya da ▶ Oynat ile oynatır; "Şimdi ne oldu?" paneli her adımı açıklar. Final demo: `final_demo.json` (varsayılan). |
+| **Serbest** | Sistemle oynamak: bir process'i bir kaynağın üstüne sürükleyince istek yapılır; düğüme tıklayınca menü açılır; + Process / + Kaynak / Otomatik kurtar / Geri al. |
+| **Karşılaştır** | İki sistemi yan yana oynatır: kaynak sıralaması (ters sıra → deadlock, aynı sıra → yok) ve tek / çok örnekli kaynak. |
+
+Grafikler her eylemde canlı güncellenir: **Resource Allocation Graph** (çakışan processler kırmızı bir bölgeyle sarılır), **risk nabzı** (bir noktaya tıklayınca o adıma dönülür), **kaynak doluluğu** ve **bekleme matrisi**. Klavye: ← → adım, boşluk oynat/duraklat, Esc menüyü kapatır. Adres kısayolları: `#serbest`, `#karsilastir`, `#anlatim,matris`, sona `,acik` eklenirse açık tema.
+
+JavaScript'siz eski dashboard hâlâ `http://127.0.0.1:5050/pano` adresinde.
 
 Bir senaryoyu konsolda çalıştırmak (olay kaydı, durum tablosu ve `simulation_view.html` statik önizlemesi üretir):
 
