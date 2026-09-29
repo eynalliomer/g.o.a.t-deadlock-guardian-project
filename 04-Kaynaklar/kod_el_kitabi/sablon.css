@@ -1,0 +1,198 @@
+/* Deadlock Guardian · Kod El Kitabı · A4 baskı tasarımı (Chrome ile PDF'e basılır) */
+:root {
+  --lacivert: #1b3a5c; --turuncu: #d9661f; --kirmizi: #c0392b; --yesil: #2e7d4f; --sari: #b8860b;
+  --mor: #6d3fc0; --mavi: #2e6da4; --gri: #5b6b80; --cizgi: #d5dce4; --zemin: #f4f6f9; --kod-zemin: #f7f8fa;
+  --k-cekirdek: #2e6da4; --k-motor: #6d3fc0; --k-web: #2e7d4f; --k-tarayici: #d9661f; --k-eski: #8a97a8;
+}
+@page { size: A4; margin: 16mm 15mm 17mm 15mm;
+  @bottom-right { content: counter(page); font: 9pt Helvetica, Arial, sans-serif; color: #5b6b80; }
+  @bottom-left { content: "Deadlock Guardian · Kod El Kitabı"; font: 8pt Helvetica, Arial, sans-serif; color: #9aa7b6; }
+}
+@page kapak { margin: 0; @bottom-right { content: none; } @bottom-left { content: none; } }
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font: 10pt/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #1d2733; }
+.gizli { font-size: 1px; color: transparent; letter-spacing: -1px; position: absolute; }  /* içindekiler için sayfa işareti */
+code { font: 8.6pt Menlo, "SF Mono", Consolas, monospace; background: var(--zemin); padding: 0 3px; border-radius: 3px; }
+b { color: #0f2238; }
+a { color: inherit; text-decoration: none; }
+p { margin: 0 0 6pt; }
+ul, ol { margin: 2pt 0 6pt; padding-left: 16pt; }
+li { margin: 1pt 0; }
+
+/* ---------- kapak ---------- */
+.kapak { page: kapak; height: 297mm; padding: 34mm 22mm 20mm; position: relative; overflow: hidden;
+  background: linear-gradient(160deg, #0f2238 0%, #1b3a5c 55%, #24507c 100%); color: #fff; break-after: page; }
+.kapak .ust { font-size: 11pt; letter-spacing: 3px; text-transform: uppercase; color: #f0a64a; font-weight: 700; }
+.kapak h1 { font-size: 40pt; line-height: 1.05; margin: 10mm 0 4mm; color: #fff; }
+.kapak .alt { font-size: 15pt; color: #c9d6e6; max-width: 140mm; }
+.kapak .rag-kapak { position: absolute; right: -10mm; bottom: 38mm; width: 150mm; opacity: .95; }
+.kapak .bilgi { position: absolute; left: 22mm; bottom: 20mm; font-size: 10pt; color: #c9d6e6; line-height: 1.7; }
+.kapak .bilgi b { color: #fff; }
+.hazirlayanlar { margin-top: 3mm; }
+
+/* ---------- bölüm başları ---------- */
+h1 { break-before: page; font-size: 24pt; color: var(--lacivert); margin: 0 0 3mm; padding-bottom: 3mm;
+  border-bottom: 3px solid var(--turuncu); line-height: 1.15; }
+h1 .bno { display: block; font-size: 10pt; letter-spacing: 3px; color: var(--turuncu); text-transform: uppercase;
+  margin-bottom: 2mm; }
+.bolum-giris { font-size: 11pt; color: var(--gri); margin: 0 0 6mm; }
+h2 { font-size: 15pt; color: var(--lacivert); margin: 8mm 0 3mm; break-after: avoid; }
+h3 { font-size: 11.5pt; color: var(--lacivert); margin: 5mm 0 2mm; break-after: avoid; }
+h1 + h2 { margin-top: 2mm; }
+
+/* ---------- içindekiler ---------- */
+.icindekiler a { display: flex; align-items: baseline; gap: 4px; padding: 1.2pt 0; }
+.icindekiler .t1 { font-weight: 700; color: var(--lacivert); margin-top: 5pt; font-size: 10.5pt; }
+.icindekiler .t2 { padding-left: 14pt; font-size: 9.2pt; color: #33414f; }
+.icindekiler .nokta { flex: 1; border-bottom: 1px dotted #b8c4d0; transform: translateY(-3px); }
+.icindekiler .sn { min-width: 18pt; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- kutular ---------- */
+.kutu { border-left: 4px solid var(--kc); background: color-mix(in srgb, var(--kc) 7%, white); border-radius: 0 6px 6px 0;
+  padding: 3mm 4mm; margin: 3mm 0; break-inside: avoid; }
+.kutu-baslik { font-weight: 700; color: var(--kc); font-size: 9pt; letter-spacing: .6px; text-transform: uppercase;
+  margin-bottom: 1.5mm; }
+.kutu p:last-child, .kutu ul:last-child { margin-bottom: 0; }
+.kutu.amac { --kc: var(--lacivert); }
+.kutu.neden { --kc: var(--mavi); }
+.kutu.sunum { --kc: var(--turuncu); background: #fff6ee; border: 1.5px solid var(--turuncu); border-left-width: 6px; }
+.kutu.sunum p { font-size: 10.5pt; font-weight: 600; color: #3a2a1c; }
+.kutu.dikkat { --kc: var(--kirmizi); }
+.kutu.tanim { --kc: var(--yesil); }
+.kutu.ipucu { --kc: var(--mor); }
+
+/* ---------- dosya bölümleri: kod + açıklama ---------- */
+.dosya { margin-top: 6mm; }
+.dosya-baslik { display: flex; align-items: baseline; gap: 8pt; background: var(--lacivert); color: #fff;
+  padding: 2.5mm 4mm; border-radius: 6px; font-size: 13pt; break-after: avoid; margin: 0 0 3mm; }
+.dosya-baslik .yol { font-family: Menlo, monospace; }
+.dosya-baslik .etiket { margin-left: auto; font: 8.5pt Helvetica, Arial, sans-serif; color: #c9d6e6; }
+.blok { break-inside: avoid; margin: 0 0 3.2mm; }
+.kod { background: var(--kod-zemin); border: 1px solid #e3e8ee; border-radius: 5px; padding: 1.5mm 0; }
+.sl { display: flex; font: 7.7pt/1.42 Menlo, "SF Mono", Consolas, monospace; }
+.sl .no { width: 9mm; flex: none; text-align: right; padding-right: 2.5mm; color: #9aa7b6; user-select: none; }
+.sl .sk { white-space: pre-wrap; word-break: break-word; padding-right: 2mm; background: transparent; flex: 1;
+  padding-left: 8px; text-indent: -8px; }  /* kaydırılan satırın devamı biraz içeride */
+.not { position: relative; padding: 1.8mm 2mm 0 9mm; font-size: 9.4pt; }
+.not .isaret { position: absolute; left: 1.5mm; top: 2.1mm; width: 5mm; height: 5mm; border-radius: 50%;
+  background: var(--turuncu); color: #fff; font: 700 7.5pt/5mm Helvetica, Arial, sans-serif; text-align: center; }
+.not .blok-baslik { font-weight: 700; color: var(--lacivert); display: block; margin-bottom: .6mm; }
+.not p { margin-bottom: 1.5mm; }
+.atlandi { font-size: 8.5pt; color: var(--gri); font-style: italic; text-align: center; margin: 1mm 0 3mm;
+  border-top: 1px dashed var(--cizgi); padding-top: 1mm; }
+
+/* ---------- tablolar ---------- */
+table { border-collapse: collapse; width: 100%; margin: 2mm 0 4mm; font-size: 9pt; break-inside: auto; }
+th { background: var(--lacivert); color: #fff; text-align: left; padding: 1.6mm 2mm; font-weight: 600; }
+td { padding: 1.4mm 2mm; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
+tr { break-inside: avoid; }
+tbody tr:nth-child(even) td { background: #f7f9fb; }
+table.veri td:nth-child(n+2) { font-family: Menlo, monospace; font-size: 8.3pt; }
+
+/* ---------- film şeritleri ---------- */
+.film { border: 2px solid var(--lacivert); border-radius: 8px; padding: 3mm; margin: 4mm 0; break-inside: avoid;
+  background: #fbfcfe; }
+.film-baslik { font-weight: 800; color: #fff; background: var(--lacivert); margin: -3mm -3mm 3mm; padding: 2mm 3mm;
+  border-radius: 5px 5px 0 0; font-size: 10pt; letter-spacing: .4px; }
+.film-baslik::before { content: "🎞  "; }
+.kareler { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm; }
+.kare { position: relative; border: 1px solid var(--cizgi); border-radius: 6px; padding: 1.5mm; background: #fff;
+  break-inside: avoid; }
+.kare-no { position: absolute; left: 1.5mm; top: 1.5mm; width: 5.5mm; height: 5.5mm; border-radius: 50%;
+  background: var(--turuncu); color: #fff; font: 700 8pt/5.5mm Helvetica, Arial; text-align: center; }
+.kare-metin { font-size: 8.6pt; margin: 1mm 0; }
+.kare-yol, .kare-kod { font-size: 7.8pt; color: var(--gri); margin: .5mm 0; }
+.film-sonuc { font-size: 9pt; margin: 3mm 0 0; }
+figure.mini { margin: 0; text-align: center; }
+figure.mini figcaption { font-size: 8pt; color: var(--gri); }
+.mini-rag { width: 100%; height: auto; }
+.mini-rag .ok { fill: none; stroke: #5b6b80; stroke-width: 1.4; }
+.mini-rag .ok.request { stroke-dasharray: 4 3; }
+.mini-rag .ok.dongu { stroke: var(--kirmizi); stroke-width: 2; }
+.mini-rag .ok.vurgu { stroke: var(--turuncu); stroke-width: 2.8; }
+.mini-rag .dugum { stroke: var(--lacivert); stroke-width: 1.6; fill: #fff; }
+.mini-rag .dugum.r { fill: #fbefd9; stroke: #b9770e; }
+.mini-rag .dugum.gri { fill: #b3bcc7; }
+.mini-rag .dugum.siyah { fill: #1d2733; }
+.mini-rag .dugum.kirmizi { fill: #f6d5d1; stroke: var(--kirmizi); stroke-width: 2.4; }
+.mini-rag .ad { font: 700 9px Helvetica, Arial; text-anchor: middle; fill: #1d2733; }
+.mini-rag .ad.siyah { fill: #fff; }
+.mini-rag .birim { fill: #fff; stroke: #8a6a3a; stroke-width: .8; }
+.mini-rag .birim.dolu { fill: #8a6a3a; }
+.mini-rag .okyazi { font: 700 8px Helvetica; fill: #5b6b80; text-anchor: middle; }
+.bk-ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+.bk { border: 1.5px solid var(--bc); border-radius: 6px; padding: 2mm; background: #fff; }
+.bk.safe { --bc: var(--yesil); } .bk.unsafe { --bc: var(--kirmizi); }
+.bk-baslik { font-weight: 700; margin-bottom: 1mm; }
+.bk .karar { color: #fff; background: var(--bc); padding: 0 6px; border-radius: 4px; }
+.bk table { font-size: 8pt; margin: 1.5mm 0; }
+.bk th { padding: 1mm 1.5mm; } .bk td { padding: 1mm 1.5mm; }
+.sutun { color: var(--gri); font-size: 8pt; }
+.yanyana { display: flex; align-items: center; justify-content: center; gap: 4mm; }
+.yanyana figure { width: 70mm; }
+.ok-buyuk { font-size: 22pt; color: var(--turuncu); }
+
+/* ---------- kitap ↔ kod ---------- */
+.eslesme { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--cizgi); border-radius: 6px;
+  overflow: hidden; margin: 3mm 0 5mm; break-inside: avoid; font-size: 8.4pt; }
+.eslesme > div { padding: 1.4mm 2.5mm; border-bottom: 1px solid var(--cizgi); }
+.eslesme .bas { background: var(--lacivert); color: #fff; font-weight: 700; font-family: Helvetica, Arial; }
+.eslesme .kitap { background: #fffaf3; font-family: Georgia, serif; font-style: italic; }
+.eslesme .bizim { font-family: Menlo, monospace; font-size: 7.6pt; white-space: pre-wrap; }
+.eslesme .n { display: inline-block; width: 4.5mm; height: 4.5mm; border-radius: 50%; background: var(--turuncu);
+  color: #fff; font: 700 7pt/4.5mm Helvetica; text-align: center; margin-right: 4px; font-style: normal; }
+
+/* ---------- şemalar ve görseller ---------- */
+.sema { width: 100%; margin: 2mm 0 4mm; break-inside: avoid; }
+.sema svg { width: 100%; height: auto; display: block; }
+.ekran { width: 100%; border: 1px solid var(--cizgi); border-radius: 6px; margin: 2mm 0 1mm; break-inside: avoid; }
+.ekran-alt { font-size: 8.5pt; color: var(--gri); margin: 0 0 4mm; text-align: center; }
+.ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.ikili .ekran { margin: 0; }
+.yolculuk { counter-reset: durak; margin: 2mm 0 4mm; }
+.durak { display: grid; grid-template-columns: 9mm 1fr; gap: 0 2mm; break-inside: avoid; position: relative; }
+.durak::before { counter-increment: durak; content: counter(durak); width: 7mm; height: 7mm; border-radius: 50%;
+  background: var(--dc, var(--lacivert)); color: #fff; font: 700 9pt/7mm Helvetica; text-align: center; margin-top: 1mm; }
+.durak > div { border-left: 2px solid var(--cizgi); padding: 1mm 0 2.5mm 3mm; margin-left: -6.5mm; padding-left: 8mm; }
+.durak .yer { font: 8pt Menlo, monospace; color: var(--dc, var(--lacivert)); font-weight: 700; }
+.durak.k-tarayici { --dc: var(--k-tarayici); } .durak.k-web { --dc: var(--k-web); }
+.durak.k-motor { --dc: var(--k-motor); } .durak.k-cekirdek { --dc: var(--k-cekirdek); }
+
+/* ---------- klasör ağacı ---------- */
+.agac { font-size: 9pt; }
+.agac td { border-bottom: 1px solid #eef1f5; padding: .9mm 2mm; }
+.agac tbody tr:nth-child(even) td { background: transparent; }
+.agac .ek { color: var(--gri); font-size: 8.3pt; }
+.agac tr.klasor td:first-child { color: var(--lacivert); }
+.nokta { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.k-cekirdek { --kc: var(--k-cekirdek); } .k-motor { --kc: var(--k-motor); } .k-web { --kc: var(--k-web); }
+.k-tarayici { --kc: var(--k-tarayici); } .k-eski { --kc: var(--k-eski); } .k-diger { --kc: var(--gri); }
+.nokta { background: var(--kc); }
+.agac-lejant { font-size: 8.5pt; margin: 1mm 0 2mm; }
+.lejant { margin-right: 10px; white-space: nowrap; }
+
+/* ---------- git zaman çizelgesi ---------- */
+.git-zaman { font-size: 8.3pt; }
+.git-zaman td { padding: .8mm 1.5mm; border-bottom: 1px solid #eef1f5; }
+.git-zaman tbody tr:nth-child(even) td { background: transparent; }
+.git-zaman .t { white-space: nowrap; color: var(--gri); }
+.git-zaman .dal { white-space: nowrap; font-weight: 700; font-size: 7.6pt; }
+.git-zaman tr td:first-child { border-left: 4px solid var(--dc); }
+.dal-main { --dc: var(--lacivert); } .dal-main .dal { color: var(--lacivert); }
+.dal-canli-arayuz { --dc: var(--turuncu); } .dal-canli-arayuz .dal { color: var(--turuncu); }
+.dal-kod-el-kitabi { --dc: var(--mor); } .dal-kod-el-kitabi .dal { color: var(--mor); }
+.tag { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: var(--yesil); color: #fff;
+  font: 700 7.4pt Menlo, monospace; }
+
+/* ---------- okuma yolları ---------- */
+.yollar { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 3mm 0 5mm; }
+.yol-kart { border: 2px solid var(--yc); border-radius: 8px; padding: 3mm 4mm; break-inside: avoid; }
+.yol-kart h3 { margin: 0 0 1.5mm; color: var(--yc); }
+.yol-kart.hizli { --yc: var(--turuncu); } .yol-kart.derin { --yc: var(--lacivert); }
+.komut { font: 8.4pt/1.5 Menlo, monospace; background: #1d2733; color: #e6edf6; border-radius: 6px; padding: 2.5mm 3.5mm;
+  white-space: pre-wrap; margin: 2mm 0 3mm; break-inside: avoid; }
+.komut .y { color: #8fa6c4; }  /* yorum */
+.komut .c { color: #9be29b; }  /* çıktı */
+.kapak h1 { break-before: auto; border: none; padding: 0; }

@@ -3,6 +3,7 @@
     python 04-Kaynaklar/kod_el_kitabi/uret.py                         # PDF'i üretir
     python 04-Kaynaklar/kod_el_kitabi/uret.py --kontrol               # açıklamalar kodla uyumlu mu?
     python 04-Kaynaklar/kod_el_kitabi/uret.py --iskelet src/risk.py   # açıklama dosyası iskeleti
+    python 04-Kaynaklar/kod_el_kitabi/uret.py --doldur aciklamalar/risk.md   # yeni blokların (@000000) hash'i
 
 Kitap üç kaynaktan birleşir:
   bolumler/NN_*.html    elle yazılan bölümler (ad sırasıyla); içlerindeki yer tutucular doldurulur
@@ -158,6 +159,22 @@ def iskelet(kaynak: str, en_cok: int = 8) -> str:
     return "\n".join(satirlar)
 
 
+def doldur(md_path) -> int:
+    """Yeni yazılan blokların (@000000) hash'ini hesaplar; var olan hash'lere dokunmaz
+    (böylece kod değişince eskiyen bir açıklama sessizce "onaylanmış" olmaz). Doldurulan blok sayısını döner."""
+    md_path = Path(md_path)
+    satirlar = md_path.read_text(encoding="utf-8").splitlines()
+    kod = (KOK / oku(md_path).kaynak).read_text(encoding="utf-8").splitlines()
+    sayi = 0
+    for i, line in enumerate(satirlar):
+        m = BLOK.match(line)
+        if m and m[3] == "000000":
+            satirlar[i] = line.replace("@000000", "@" + ozet(kod[int(m[1]) - 1:int(m[2])]), 1)
+            sayi += 1
+    md_path.write_text("\n".join(satirlar) + "\n", encoding="utf-8")
+    return sayi
+
+
 # ---------------------------------------------------------------- render
 
 def satir_ici(s: str) -> str:
@@ -211,7 +228,7 @@ def dosya_bolumu(kaynak: str) -> str:
     for i, b in enumerate(a.bloklar, start=1):
         if not cekirdek and b.bas > onceki + 1:
             out.append(f'<div class="atlandi">⋯ satır {onceki + 1}–{b.bas - 1} bu kitapta gösterilmiyor</div>')
-        kod = "".join(f'<div class="s"><span class="no">{n}</span><span class="k">{satirlar[n - 1] or " "}</span></div>'
+        kod = "".join(f'<div class="sl"><span class="no">{n}</span><span class="sk">{satirlar[n - 1] or " "}</span></div>'
                       for n in range(b.bas, b.son + 1))
         baslik = f'<span class="blok-baslik">{satir_ici(b.baslik)}</span>' if b.baslik else ""
         out.append(f'<div class="blok"><div class="kod">{kod}</div>'
@@ -241,15 +258,18 @@ def birlestir(sayfalar=None) -> str:
         '<p class="hazirlayanlar"><b>Hazırlayanlar:</b> ' + html.escape(", ".join(HAZIRLAYANLAR)) + "</p>")
         if HAZIRLAYANLAR else "")
 
-    basliklar = []
+    basliklar, sayac = [], iter(range(10 ** 6))
 
     def isaretle(m):
         seviye, attrs, metin = m[1], m[2] or "", m[3]
-        n = len(basliklar)
+        n = next(sayac)  # her başlığın kendi işareti (içindekilere girmeyenler dahil)
         if 'id="' not in attrs:
             attrs += f' id="b{n}"'
         bid = re.search(r'id="([^"]+)"', attrs)[1]
-        duz = re.sub(r"<[^>]+>", "", metin)
+        # İçindekiler metni: bölüm etiketi ("Bölüm 4") numara olur, dosya başlığındaki satır sayısı atılır.
+        bno = re.search(r'<span class="bno">Bölüm (\w+)</span>', metin)
+        duz = re.sub(r'<span class="(bno|etiket)">.*?</span>', "", metin)
+        duz = (f"{bno[1]}. " if bno else "") + re.sub(r"<[^>]+>", "", duz).strip()
         if "noToc" not in attrs:
             basliklar.append((seviye, bid, duz, n))
         return f'<h{seviye}{attrs}><span class="gizli">§§{n}§§</span>{metin}</h{seviye}>'
@@ -262,7 +282,8 @@ def birlestir(sayfalar=None) -> str:
                    f'<span class="nokta"></span><span class="sn">{sayfa}</span></a>')
     toc.append("</nav>")
     govde = govde.replace("<!--ICINDEKILER-->", "\n".join(toc))
-    css = (KITAP / "sablon.css").read_text(encoding="utf-8")
+    from pygments.formatters import HtmlFormatter
+    css = (KITAP / "sablon.css").read_text(encoding="utf-8") + HtmlFormatter(style="friendly").get_style_defs(".sk")
     return (f'<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Deadlock Guardian · Kod El Kitabı'
             f'</title><style>{css}</style></head><body>{govde}</body></html>')
 
@@ -280,13 +301,17 @@ def _bas(html_metni: str, hedef: Path):
 
 
 def sayfa_isaretleri(pdf: Path) -> dict:
-    """PDF metnindeki §§n§§ işaretlerinden başlık → sayfa numarası."""
+    """Başlık işareti → sayfa numarası. Chrome başlıklardan PDF yer imi ağacı (outline) üretir;
+    her yer iminin adında §§n§§ işareti ve hedef sayfası vardır."""
     import pypdfium2 as pdfium
     belge, bulunan = pdfium.PdfDocument(str(pdf)), {}
-    for i in range(len(belge)):
-        metin = belge[i].get_textpage().get_text_range()
-        for n in re.findall(r"§§(\d+)§§", metin):
-            bulunan.setdefault(int(n), i + 1)
+    try:
+        for yer_imi in belge.get_toc(max_depth=4):
+            m, hedef = re.search(r"§§(\d+)§§", yer_imi.get_title()), yer_imi.get_dest()
+            if m and hedef is not None:
+                bulunan.setdefault(int(m[1]), hedef.get_index() + 1)
+    finally:
+        belge.close()
     return bulunan
 
 
@@ -304,6 +329,10 @@ def pdf(hedef: Path = CIKTI) -> Path:
 def main(argv):
     sys.path.insert(0, str(KITAP))
     sys.path.insert(0, str(KOK))
+    if "--doldur" in argv:
+        for yol in argv[argv.index("--doldur") + 1:]:
+            print(yol, doldur(yol), "blok")
+        return 0
     if "--iskelet" in argv:
         print(iskelet(argv[argv.index("--iskelet") + 1]))
         return 0
