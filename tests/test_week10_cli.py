@@ -43,23 +43,23 @@ def _client(scenario):
 
 def test_web_gecersiz_process_adi_reddedilir():
     client = _client("hafta8_recovery.json")
-    client.post("/action", data={"action": "acquire", "process": "<script>", "resource": "R1", "amount": "1"})
-    html = client.get("/").get_data(as_text=True)
+    client.post("/pano/action", data={"action": "acquire", "process": "<script>", "resource": "R1", "amount": "1"})
+    html = client.get("/pano").get_data(as_text=True)
     assert "Geçersiz process ya da kaynak" in html
     assert "<script>" not in html
 
 
 def test_web_sifir_birim_reddedilir():
     client = _client("hafta8_recovery.json")
-    client.post("/action", data={"action": "acquire", "process": "P1", "resource": "R1", "amount": "0"})
-    assert "en az 1" in client.get("/").get_data(as_text=True)
+    client.post("/pano/action", data={"action": "acquire", "process": "P1", "resource": "R1", "amount": "0"})
+    assert "en az 1" in client.get("/pano").get_data(as_text=True)
 
 
 def test_web_guvensiz_istek_uyarisi_gosterilir():
     client = _client("hafta6_guvensiz_durum.json")
-    client.post("/step")
-    client.post("/step")  # P2, R2'yi alıyor → güvensiz
-    assert "Son istek sistemi güvensiz duruma soktu" in client.get("/").get_data(as_text=True)
+    client.post("/pano/step")
+    client.post("/pano/step")  # P2, R2'yi alıyor → güvensiz
+    assert "Son istek sistemi güvensiz duruma soktu" in client.get("/pano").get_data(as_text=True)
 
 
 def test_siradaki_olay_aciklamalari():

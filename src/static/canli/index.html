@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deadlock Guardian · Canlı</title>
+<link rel="stylesheet" href="/static/canli/canli.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">🛡 Deadlock Guardian</div>
+  <nav class="modes">
+    <button class="mode active" data-mode="anlatim">Anlatım</button>
+    <button class="mode" data-mode="serbest">Serbest</button>
+    <button class="mode" data-mode="karsilastir">Karşılaştır</button>
+  </nav>
+  <select id="scenario" title="Senaryo"></select>
+  <div class="spacer"></div>
+  <span id="risk-badge" class="risk-badge">RİSK</span>
+  <button id="theme" title="Koyu / açık tema">☀ Açık tema</button>
+</header>
+
+<main id="live" class="live">
+  <section class="stage panel">
+    <svg id="rag" class="rag" aria-label="Resource Allocation Graph"></svg>
+    <div class="legend">
+      <span><i class="swatch free"></i>SERBEST</span>
+      <span><i class="swatch waiting"></i>BEKLİYOR</span>
+      <span><i class="swatch deadlock"></i>DEADLOCK</span>
+      <span>düz ok: atama (R → P)</span>
+      <span>kesikli ok: istek (P → R)</span>
+    </div>
+  </section>
+  <aside class="side">
+    <section class="panel">
+      <h2>Risk nabzı</h2>
+      <svg id="pulse" class="pulse" aria-label="Risk seyri"></svg>
+    </section>
+    <section class="panel grow">
+      <div class="tabs">
+        <button class="tab active" data-tab="fill">Kaynak doluluğu</button>
+        <button class="tab" data-tab="matrix">Bekleme matrisi</button>
+      </div>
+      <div id="fill" class="tabpane"></div>
+      <div id="matrix" class="tabpane hidden"></div>
+    </section>
+  </aside>
+  <footer class="bottombar panel">
+    <div id="narration" class="narration"></div>
+    <div id="controls" class="controls"></div>
+  </footer>
+</main>
+
+<main id="compare" class="compare hidden">
+  <div class="cmp-head">
+    <h2 id="cmp-title"></h2>
+    <div class="cmp-picker">
+      <button class="cmp-pick" data-name="siralama">Sıralama</button>
+      <button class="cmp-pick" data-name="ornek">Tek / çok örnekli</button>
+    </div>
+  </div>
+  <div class="cmp-sides">
+    <section class="panel cmp-side">
+      <h3 id="cmp-left-label"></h3>
+      <svg id="cmp-left" class="rag" aria-label="Sol sistem"></svg>
+      <p id="cmp-left-status" class="cmp-status"></p>
+      <p id="cmp-left-caption" class="muted"></p>
+    </section>
+    <section class="panel cmp-side">
+      <h3 id="cmp-right-label"></h3>
+      <svg id="cmp-right" class="rag" aria-label="Sağ sistem"></svg>
+      <p id="cmp-right-status" class="cmp-status"></p>
+      <p id="cmp-right-caption" class="muted"></p>
+    </section>
+  </div>
+  <div class="cmp-controls">
+    <button id="cmp-reset">⟲ Baştan</button>
+    <button id="cmp-prev">◀ Geri</button>
+    <button id="cmp-play" class="primary">▶ Oynat</button>
+    <button id="cmp-next">İleri ▶</button>
+    <span id="cmp-step" class="progress-inline"></span>
+  </div>
+</main>
+
+<div id="menu" class="menu hidden"></div>
+<div id="toasts" class="toasts"></div>
+
+<script src="/static/canli/api.js"></script>
+<script src="/static/canli/graph.js"></script>
+<script src="/static/canli/charts.js"></script>
+<script src="/static/canli/compare.js"></script>
+<script src="/static/canli/ui.js"></script>
+</body>
+</html>
