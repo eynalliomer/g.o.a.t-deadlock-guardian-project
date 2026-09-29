@@ -133,8 +133,6 @@ def explain_step(sim):
         e = _make("finish", "Senaryo bitti: herkes işini bitirdi", [a.risk.reasons[0]], None, pause=True)
     else:
         e = _info(step, a.safety)
-    if finished and e["kind"] == "info":
-        e["kind"], e["pause"] = "finish", True
     e["note"] = action.get("note")
     if action.get("pause"):
         e["pause"] = True

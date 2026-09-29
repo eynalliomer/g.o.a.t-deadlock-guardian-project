@@ -1,0 +1,30 @@
+{
+    "story": "Banker's uyarısı",
+    "part": 1,
+    "part_title": "Ne oldu?",
+    "next": "hikaye2_onleme.json",
+    "description": "Üç process, üç kaynak. Her process en fazla ne isteyeceğini (Max) baştan bildiriyor, böylece Banker's her isteği önceden değerlendirebiliyor. Ama bu perdede sistem uyarıları yalnızca gösteriyor, isteği yine de veriyor.",
+    "lesson": "Banker's, deadlock'tan iki adım önce 'bu istekten sonra herkesin bitebileceği bir sıra yok' diye uyardı; uyarı dinlenmedi ve P1 ile P2 kilitlendi. Kurtarma en ucuz kurbanı (P1) sonlandırdı.",
+    "resources": [
+        {"name": "R1", "total_instances": 1},
+        {"name": "R2", "total_instances": 1},
+        {"name": "R3", "total_instances": 2}
+    ],
+    "processes": [
+        {"name": "P1", "max": {"R1": 1, "R2": 1, "R3": 1}},
+        {"name": "P2", "max": {"R1": 1, "R2": 1}},
+        {"name": "P3", "max": {"R3": 2}}
+    ],
+    "events": [
+        {"action": "acquire", "process": "P1", "resource": "R1", "note": "Normal çalışma: boşta yeterli kaynak var, kimse beklemiyor."},
+        {"action": "acquire", "process": "P1", "resource": "R3"},
+        {"action": "acquire", "process": "P3", "resource": "R3", "amount": 2, "note": "R3'te yalnızca 1 birim boş: P3 bekliyor. Bekleme var ama sistem hâlâ güvenli."},
+        {"action": "acquire", "process": "P2", "resource": "R2", "note": "Henüz kimse kilitlenmedi, ama Banker's artık herkesin bitebileceği bir sıra bulamıyor. Uyarı deadlock'tan iki adım önce geliyor."},
+        {"action": "acquire", "process": "P1", "resource": "R2"},
+        {"action": "acquire", "process": "P2", "resource": "R1", "note": "Döngü kapandı: P1 → R2 → P2 → R1 → P1. P1 ile P2 birbirini sonsuza kadar bekleyecek."},
+        {"action": "recover", "note": "En ucuz kurban P1: hem R1'i hem R3'ü tuttuğu için sonlandırılması 2 birim serbest bırakıyor."},
+        {"action": "release", "process": "P2", "resource": "R1"},
+        {"action": "release", "process": "P2", "resource": "R2"},
+        {"action": "release", "process": "P3", "resource": "R3", "amount": 2, "note": "Herkes işini bitirdi; sistem yeniden LOW."}
+    ]
+}

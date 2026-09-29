@@ -1,0 +1,24 @@
+{
+    "story": "Ters sıra",
+    "part": 1,
+    "part_title": "Ne oldu?",
+    "next": "hikaye1_onleme.json",
+    "description": "İki process, iki tek birimlik kaynak. İkisi de iki kaynağa ihtiyaç duyuyor ama onları ters sırayla istiyorlar: P1 önce R1'i, P2 önce R2'yi.",
+    "lesson": "Her process diğerinin tuttuğunu beklerken bırakmadığı için bekleme zinciri geri dönüp kapandı: döngü + tek birimlik kaynak = deadlock. Kurtarma bir kaynağı zorla geri alarak zinciri kırdı.",
+    "resources": [
+        {"name": "R1", "total_instances": 1},
+        {"name": "R2", "total_instances": 1}
+    ],
+    "events": [
+        {"action": "acquire", "process": "P1", "resource": "R1", "note": "P1 işine R1 ile başlıyor."},
+        {"action": "acquire", "process": "P2", "resource": "R2", "note": "P2 ise işine R2 ile başlıyor: sıra ters."},
+        {"action": "acquire", "process": "P1", "resource": "R2", "note": "P1'in şimdi R2'ye ihtiyacı var ama R2 P2'de: P1 bekliyor. Henüz sorun yok, P2 bitince bırakacak."},
+        {"action": "acquire", "process": "P2", "resource": "R1", "note": "P2 de R1'i istiyor ama R1 P1'de. İkisi de diğerini bekliyor ve hiçbiri bırakmıyor: döngü kapandı."},
+        {"action": "recover", "note": "Seçeneklerin maliyeti eşit (8). Eşitlikte geri alma sonlandırmadan önce gelir: kimse öldürülmeden P1'in R1'i geri alınıyor."},
+        {"action": "release", "process": "P2", "resource": "R1", "note": "P2 iki kaynağı da aldı, işini bitirip bırakıyor."},
+        {"action": "release", "process": "P2", "resource": "R2", "note": "R2 serbest kaldı ve kuyrukta bekleyen P1'e verildi."},
+        {"action": "acquire", "process": "P1", "resource": "R1", "note": "Geri alınan R1'i P1 yeniden istiyor: artık boşta."},
+        {"action": "release", "process": "P1", "resource": "R1"},
+        {"action": "release", "process": "P1", "resource": "R2", "note": "Herkes işini bitirdi."}
+    ]
+}

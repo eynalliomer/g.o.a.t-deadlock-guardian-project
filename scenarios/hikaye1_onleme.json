@@ -1,0 +1,21 @@
+{
+    "story": "Ters sıra",
+    "part": 2,
+    "part_title": "Nasıl önlerdik? Kaynak sıralaması",
+    "description": "Aynı iki process, aynı iki kaynak. Tek fark: bir kural koyuyoruz, herkes kaynakları aynı sırayla ister (önce R1, sonra R2).",
+    "lesson": "Herkes kaynakları aynı sırayla isteyince bekleyen process elinde hiçbir şey tutmuyor; bekleme zinciri geri dönüp kapanamıyor. Döngü yoksa deadlock da yok (circular wait koşulu kırıldı).",
+    "resources": [
+        {"name": "R1", "total_instances": 1},
+        {"name": "R2", "total_instances": 1}
+    ],
+    "events": [
+        {"action": "acquire", "process": "P1", "resource": "R1", "note": "P1 kurala uyarak önce R1'i alıyor."},
+        {"action": "acquire", "process": "P2", "resource": "R1", "note": "P2 de önce R1'i istiyor. R1 dolu, P2 bekliyor; ama elinde hiçbir şey tutmuyor, kimseyi engellemiyor."},
+        {"action": "acquire", "process": "P1", "resource": "R2", "note": "R2'yi tutan kimse yok: P1 hemen alıyor. Döngü kurulamadı."},
+        {"action": "release", "process": "P1", "resource": "R2"},
+        {"action": "release", "process": "P1", "resource": "R1", "note": "P1 bitti; R1 kuyrukta bekleyen P2'ye geçti."},
+        {"action": "acquire", "process": "P2", "resource": "R2"},
+        {"action": "release", "process": "P2", "resource": "R2"},
+        {"action": "release", "process": "P2", "resource": "R1", "note": "İkisi de bitti, hiç deadlock olmadı."}
+    ]
+}
