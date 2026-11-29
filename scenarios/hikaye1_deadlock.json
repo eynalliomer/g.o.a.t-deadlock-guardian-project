@@ -1,0 +1,24 @@
+{
+    "story": "Ters sıra",
+    "part": 1,
+    "part_title": "Ne oldu?",
+    "next": "hikaye1_onleme.json",
+    "description": "İki process, iki kaynak. İkisi de iki kaynağı istiyor ama ters sırayla.",
+    "lesson": "Ters sıra + tek birim = kapalı bekleme zinciri = deadlock.",
+    "resources": [
+        {"name": "R1", "total_instances": 1},
+        {"name": "R2", "total_instances": 1}
+    ],
+    "events": [
+        {"action": "acquire", "process": "P1", "resource": "R1", "note": "P1 önce R1'i alıyor."},
+        {"action": "acquire", "process": "P2", "resource": "R2", "note": "P2 önce R2'yi: sıra ters."},
+        {"action": "acquire", "process": "P1", "resource": "R2", "note": "Henüz sorun yok: P2 bitince R2'yi bırakır."},
+        {"action": "acquire", "process": "P2", "resource": "R1", "note": "İkisi de diğerini bekliyor, kimse bırakmıyor."},
+        {"action": "recover", "note": "Maliyetler eşit: kimseyi öldürmeden geri alma seçildi."},
+        {"action": "release", "process": "P2", "resource": "R1"},
+        {"action": "release", "process": "P2", "resource": "R2", "note": "R2 boşaldı, bekleyen P1 aldı."},
+        {"action": "acquire", "process": "P1", "resource": "R1", "note": "P1 geri alınan R1'i yeniden istiyor."},
+        {"action": "release", "process": "P1", "resource": "R1"},
+        {"action": "release", "process": "P1", "resource": "R2"}
+    ]
+}

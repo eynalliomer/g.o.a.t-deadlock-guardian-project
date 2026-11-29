@@ -23,3 +23,6 @@ Thumbs.db
 # pytest-cov kod kapsamı çıktısı
 .coverage
 htmlcov/
+
+# Beyin fırtınası görsel taslakları (yerel)
+.superpowers/

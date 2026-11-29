@@ -9,6 +9,8 @@ from src.html_view import RISK_COLORS, process_card, resource_card
 from src.process import ProcessState
 from src.turkish import ablative
 
+PREFIX = "/pano"  # eski dashboard'un adresi (ana sayfa artık canlı arayüz)
+
 
 def describe_event(event) -> str:
     kind = event["action"]
@@ -34,7 +36,7 @@ def _header(scenario, scenarios):
     return f"""
     <header>
         <h1>🛡 Deadlock Guardian</h1>
-        <form method="post" action="/load" class="load">
+        <form method="post" action="{PREFIX}/load" class="load">
             <select name="scenario">{options}</select>
             <button>Senaryoyu yükle</button>
         </form>
@@ -53,9 +55,9 @@ def _controls(sim):
     )
     return f"""
     <div class="controls">
-        {_button("/reset", "⟲ Sıfırla")}
-        {_button("/undo", "◀ Geri al", disabled=not sim.history)}
-        {_button("/step", "Sonraki olay ▶", disabled=upcoming is None, css="primary")}
+        {_button(f"{PREFIX}/reset", "⟲ Sıfırla")}
+        {_button(f"{PREFIX}/undo", "◀ Geri al", disabled=not sim.history)}
+        {_button(f"{PREFIX}/step", "Sonraki olay ▶", disabled=upcoming is None, css="primary")}
         <span class="progress"><b>Olay {sim.cursor} / {total}</b> · {upcoming_text}</span>
     </div>
     <div class="timeline"><b>Risk seyri:</b> {chips}</div>
@@ -103,7 +105,7 @@ def _recovery_panel(analysis):
         return ""
     rows = "".join(
         f'<tr class="{"best" if i == 0 else ""}"><td>{o.label()}</td><td>{o.cost}</td>'
-        f'<td>{_button(f"/option/{i}", "✅ Uygula (önerilen)" if i == 0 else "Uygula")}</td></tr>'
+        f'<td>{_button(f"{PREFIX}/option/{i}", "✅ Uygula (önerilen)" if i == 0 else "Uygula")}</td></tr>'
         for i, o in enumerate(analysis.options)
     )
     return f"""
@@ -122,7 +124,7 @@ def _manual_panel(sim):
     return f"""
     <section class="panel">
         <h2>✋ Elle eylem</h2>
-        <form method="post" action="/action" class="manual">
+        <form method="post" action="{PREFIX}/action" class="manual">
             <select name="process">{p_opts}</select>
             <select name="resource">{r_opts}</select>
             <input type="number" name="amount" value="1" min="1">

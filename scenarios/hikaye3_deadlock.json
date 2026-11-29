@@ -1,0 +1,34 @@
+{
+    "story": "Üçlü zincir",
+    "part": 1,
+    "part_title": "Ne oldu?",
+    "next": "hikaye3_onleme.json",
+    "description": "Üç process halka gibi birbirini bekleyecek. P3'ün önceliği düşük (1), diğerlerininki yüksek (3).",
+    "lesson": "Deadlock ikiden fazla process'le de olur. Kurban, önceliği düşük P3 oldu (8 < 28).",
+    "resources": [
+        {"name": "R1", "total_instances": 1},
+        {"name": "R2", "total_instances": 1},
+        {"name": "R3", "total_instances": 1}
+    ],
+    "processes": [
+        {"name": "P1", "priority": 3},
+        {"name": "P2", "priority": 3},
+        {"name": "P3", "priority": 1}
+    ],
+    "events": [
+        {"action": "acquire", "process": "P1", "resource": "R1"},
+        {"action": "acquire", "process": "P2", "resource": "R2"},
+        {"action": "acquire", "process": "P3", "resource": "R3", "note": "Herkeste bir kaynak var."},
+        {"action": "acquire", "process": "P1", "resource": "R2"},
+        {"action": "acquire", "process": "P2", "resource": "R3", "note": "Zincirin ucu hâlâ açık: P3 bitirirse çözülür."},
+        {"action": "acquire", "process": "P3", "resource": "R1", "note": "Uç başa bağlandı: halka kapandı."},
+        {"action": "recover", "note": "Düşük öncelik = ucuz kurban."},
+        {"action": "release", "process": "P2", "resource": "R2", "note": "P2 bitti: R2 bekleyen P1'e geçti."},
+        {"action": "release", "process": "P2", "resource": "R3"},
+        {"action": "release", "process": "P1", "resource": "R1", "note": "P1 bitti: R1 bekleyen P3'e geçti."},
+        {"action": "release", "process": "P1", "resource": "R2"},
+        {"action": "acquire", "process": "P3", "resource": "R3"},
+        {"action": "release", "process": "P3", "resource": "R1"},
+        {"action": "release", "process": "P3", "resource": "R3"}
+    ]
+}

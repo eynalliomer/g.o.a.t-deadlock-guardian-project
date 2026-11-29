@@ -6,6 +6,7 @@ Durum = başlangıç senaryosu + o ana kadar uygulanan eylemler listesi (event s
 Simülasyon deterministik olduğu için "geri al", son eylem hariç hepsini baştan yeniden oynatmaktır.
 """
 import json
+import re
 from dataclasses import dataclass, field
 
 from src.bankers import evaluate_acquire, safety_of
@@ -17,7 +18,8 @@ from src.resource import Resource
 from src.risk import assess_risk
 from src.turkish import ablative
 
-ACTIONS = {"acquire", "release", "recover", "terminate", "preempt"}
+ACTIONS = {"acquire", "release", "recover", "terminate", "preempt", "add_process", "add_resource"}
+NAME_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,12}$")  # düğüm adları HTML'e girer: yalnızca güvenli karakterler
 
 
 def declared_processes(data) -> dict:
@@ -37,6 +39,8 @@ class Step:
     risk: object
     decision: object = None  # Banker's değerlendirmesi (yalnızca acquire'da)
     applied: list = field(default_factory=list)  # uygulanan kurtarma seçenekleri
+    free_units: int = 0  # adımdan sonra bütün kaynaklarda boşta kalan toplam birim (risk nabzı için)
+    refused: bool = False  # Banker's koruması isteği reddetti (durum değişmedi)
 
 
 @dataclass
@@ -72,6 +76,10 @@ class Simulation:
         self.cursor = 0  # senaryoda sıradaki olayın indeksi
         self.history = []  # uygulanan Step'ler
         self.initial_risk = assess_risk(self.process_list, self.resource_list)
+        self.initial_free = self._free_units()
+
+    def _free_units(self) -> int:
+        return sum(r.available_instances for r in self.resource_list)
 
     @property
     def process_list(self):
@@ -105,21 +113,34 @@ class Simulation:
         return self._apply(action, from_scenario=False)
 
     def apply_option(self, index: int) -> Step:
-        """Anlık kurtarma seçeneklerinden index'inciyi uygular (0 = önerilen)."""
+        """Anlık kurtarma seçeneklerinden index'inciyi uygular (0 = önerilen).
+
+        Senaryonun sıradaki olayı zaten "recover" ise seçilen kurtarma o olayın yerine geçer ve senaryo
+        ilerler; yoksa anlatım modunda "Sıradaki: Recovery" boşuna ikinci kez çalışırdı.
+        """
         option = self.analysis().options[index]
         action = {"action": option.kind, "process": option.process.name}
         if option.resource is not None:
             action["resource"] = option.resource.name
-        return self.apply(action)
+        event = self.next_event()
+        replaces_event = event is not None and event.get("action") == "recover"
+        if replaces_event and index == 0 and "note" in event:
+            action["note"] = event["note"]  # senaryonun notu önerilen seçeneği anlatır
+        return self._apply(action, from_scenario=replaces_event)
 
-    def undo(self):
-        """Son eylemi geri alır: baştan başlayıp son eylem hariç hepsini yeniden oynatır."""
-        if not self.history:
-            return
-        replay = [(s.action, s.from_scenario) for s in self.history[:-1]]
+    def goto(self, n: int):
+        """Geçmişin ilk n eylemine döner: baştan başlayıp yalnızca onları yeniden oynatır."""
+        if not 0 <= n <= len(self.history):
+            raise ValueError(f"Geçersiz adım: {n} (0 ile {len(self.history)} arasında olmalı).")
+        replay = [(s.action, s.from_scenario) for s in self.history[:n]]
         self._reset()
         for action, from_scenario in replay:
             self._apply(action, from_scenario)
+
+    def undo(self):
+        """Son eylemi geri alır."""
+        if self.history:
+            self.goto(len(self.history) - 1)
 
     def _get_process(self, name: str) -> Process:
         if name not in self.processes:
@@ -131,6 +152,32 @@ class Simulation:
         self.event_log.log("RECOVERY", option.process.name, resource_name, option.freed_units,
                            f"{option.label()} (maliyet {option.cost})")
 
+    def _add_node(self, action: dict, n: int) -> str:
+        """add_process / add_resource: doğrular, ekler, adım başlığını döner."""
+        name = action.get("name") or ""
+        if not NAME_PATTERN.match(name):
+            raise ValueError("Ad 1-12 karakter olmalı; yalnızca harf, rakam, _ ve - kullanılabilir.")
+        if name in self.processes or name in self.resources:
+            raise ValueError(f"{name} adı zaten kullanılıyor.")
+        if action["action"] == "add_resource":
+            total = action.get("total_instances", 1)
+            if not isinstance(total, int) or isinstance(total, bool) or total < 1:
+                raise ValueError("Kaynağın birim sayısı en az 1 olmalı.")
+            self.resources[name] = Resource(name, total_instances=total, event_log=self.event_log)
+            return f"{n}. Yeni kaynak: {name} ({total} birim)"
+        priority = action.get("priority", 1)
+        if not isinstance(priority, int) or isinstance(priority, bool) or priority < 1:
+            raise ValueError("Öncelik en az 1 olmalı.")
+        max_claim = action.get("max")
+        if max_claim is not None and (
+            not isinstance(max_claim, dict)
+            or any(r not in self.resources or not isinstance(v, int) or isinstance(v, bool) or v < 0
+                   for r, v in max_claim.items())
+        ):
+            raise ValueError("Max, mevcut kaynaklar için 0 ya da daha büyük tam sayılar olmalı.")
+        self.processes[name] = Process(name, max_claim=max_claim, priority=priority)
+        return f"{n}. Yeni process: {name}"
+
     def _apply(self, action: dict, from_scenario: bool) -> Step:
         kind = action.get("action")
         if kind not in ACTIONS:
@@ -138,11 +185,14 @@ class Simulation:
         n = len(self.history) + 1
         decision = None
         applied = []
+        refused = False
 
         if kind == "recover":
             # Otomatik kurtarma: en ucuz seçeneği uygula, tespiti tekrarla, deadlock bitene kadar.
             applied = recover(self.process_list, self.resource_list, on_apply=self._record)
             title = f"{n}. Recovery: " + ("; ".join(o.label() for o in applied) or "deadlock yok, işlem gerekmedi")
+        elif kind in ("add_process", "add_resource"):
+            title = self._add_node(action, n)
         else:
             # Durumu değiştirmeden önce eylemi doğrula: hatalı eylem sistemi yarım bırakmasın.
             name = action.get("process")
@@ -168,16 +218,24 @@ class Simulation:
                 applied = [option]
                 title = f"{n}. Recovery: {option.label()}"
             elif kind == "acquire":
-                # Banker's: isteği gerçekleştirmeden ÖNCE değerlendir (yalnızca uyarır, engellemez).
+                # Banker's: isteği gerçekleştirmeden ÖNCE değerlendir.
                 decision = evaluate_acquire(process, resource, amount, self.process_list, self.resource_list)
-                resource.acquire(process, amount)
-                title = f"{n}. {process.name}, {ablative(resource.name)} {amount} birim istiyor"
+                guarded = action.get("guard") or (from_scenario and self.data.get("banker_guard"))
+                if guarded and decision is not None and decision.status == "UNSAFE":
+                    # Koruma (avoidance): güvensiz istek verilmez, durum değişmez; red geçmişe yazılır.
+                    # Koruma bilgisi eylemin içinde olduğu için yeniden oynatmada aynı sonuç çıkar.
+                    refused = True
+                    title = (f"{n}. Reddedildi: {process.name}, {ablative(resource.name)} {amount} birim istiyor "
+                             f"(Banker's koruması)")
+                else:
+                    resource.acquire(process, amount)
+                    title = f"{n}. {process.name}, {ablative(resource.name)} {amount} birim istiyor"
             else:  # release
                 resource.release(process, amount)
                 title = f"{n}. {process.name}, {ablative(resource.name)} {amount} birim bırakıyor"
 
         step = Step(title, action, from_scenario, assess_risk(self.process_list, self.resource_list),
-                    decision, applied)
+                    decision, applied, self._free_units(), refused)
         self.history.append(step)
         if from_scenario:
             self.cursor += 1

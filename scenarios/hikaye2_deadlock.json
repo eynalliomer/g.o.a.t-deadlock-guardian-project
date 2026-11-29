@@ -1,0 +1,30 @@
+{
+    "story": "Banker's uyarısı",
+    "part": 1,
+    "part_title": "Ne oldu?",
+    "next": "hikaye2_onleme.json",
+    "description": "Her process en fazla ne isteyeceğini (Max) baştan bildiriyor. Banker's uyarıyor ama kimse dinlemiyor.",
+    "lesson": "Banker's deadlock'tan 2 adım önce uyardı. Dinlenmedi → deadlock.",
+    "resources": [
+        {"name": "R1", "total_instances": 1},
+        {"name": "R2", "total_instances": 1},
+        {"name": "R3", "total_instances": 2}
+    ],
+    "processes": [
+        {"name": "P1", "max": {"R1": 1, "R2": 1, "R3": 1}},
+        {"name": "P2", "max": {"R1": 1, "R2": 1}},
+        {"name": "P3", "max": {"R3": 2}}
+    ],
+    "events": [
+        {"action": "acquire", "process": "P1", "resource": "R1"},
+        {"action": "acquire", "process": "P1", "resource": "R3"},
+        {"action": "acquire", "process": "P3", "resource": "R3", "amount": 2, "note": "Bekleme var ama sistem güvenli."},
+        {"action": "acquire", "process": "P2", "resource": "R2", "note": "Uyarı deadlock'tan 2 adım önce geliyor."},
+        {"action": "acquire", "process": "P1", "resource": "R2"},
+        {"action": "acquire", "process": "P2", "resource": "R1"},
+        {"action": "recover", "note": "P1 iki birim tutuyor: sonlandırmak en ucuzu."},
+        {"action": "release", "process": "P2", "resource": "R1"},
+        {"action": "release", "process": "P2", "resource": "R2"},
+        {"action": "release", "process": "P3", "resource": "R3", "amount": 2}
+    ]
+}

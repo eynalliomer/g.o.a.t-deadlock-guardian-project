@@ -18,6 +18,7 @@ https://github.com/eynalliomer/g.o.a.t-deadlock-guardian-project · her hafta `h
 - 📕 **Final proje raporu:** ![[04-Kaynaklar/Deadlock_Guardian_Final_Rapor.pdf]]
 - 🎞 Sunum: https://claude.ai/artifact/4SJH2ECynnxoMgHvsXrAG4
 - 🧪 [[02-Tasarim/Test Raporu]]
+- 🕹 [[01-Notlar/Canlı Arayüz]]: sunumda sistemle canlı oynamak için (`python -m src.app`)
 - 📄 Hocaya teslim edilen plan: [[04-Kaynaklar/Deadlock_Guardian_11_Haftalik_Plan.pdf]]
 - [[00-Genel/Proje Tanımı]]: amaç, 3 ana aşama, örnek, kullanılan OS konuları
 - [[00-Genel/11 Haftalık Plan]]: haftalık yol haritası
