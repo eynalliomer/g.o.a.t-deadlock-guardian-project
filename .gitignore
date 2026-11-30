@@ -26,3 +26,6 @@ htmlcov/
 
 # Beyin fırtınası görsel taslakları (yerel)
 .superpowers/
+
+# PyCharm / JetBrains ayarları
+.idea/
